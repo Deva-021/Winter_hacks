@@ -5,7 +5,7 @@ import os
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {".git", ".next", ".next-preview", ".local", "node_modules", "cdk.out", ".aws-sam",
-        ".pytest_cache", "__pycache__", "dist", "out", "coverage", ".venv"}
+        ".pytest_cache", "__pycache__", ".aws", ".cache", ".mypy_cache", ".ruff_cache", "dist", "out", "coverage", ".venv"}
 TOP = {"README.md", "AGENTS.md", "amplify.yml", ".gitignore", ".env.example"}
 DIRS = {"frontend", "backend", "infrastructure", "scripts", "shared", "docs", ".github", ".vscode"}
 
@@ -23,8 +23,8 @@ def main():
                     continue
                 if (Path(folder) == ROOT and name not in TOP
                         or name.startswith(".env") and name != ".env.example"
-                        or f.suffix in {".tsbuildinfo", ".log", ".pyc", ".pem", ".key"}
-                        or name in {"cdk.context.json", "samconfig.toml"}):
+                        or f.suffix in {".tsbuildinfo", ".log", ".pyc", ".pem", ".key", ".pfx", ".p12", ".sqlite", ".db"}
+                        or name in {"cdk.context.json", "samconfig.toml", "credentials", ".npmrc", ".netrc"}):
                     continue
                 archive.write(f, f.relative_to(ROOT).as_posix())
     with ZipFile(target) as archive:

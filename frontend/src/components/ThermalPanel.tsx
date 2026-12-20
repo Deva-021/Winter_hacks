@@ -20,7 +20,7 @@ export default function ThermalPanel({tables, plan, guests, inspect}:Props) {
   const cold = report.rows.filter(r=>r.elders && r.table.zone==="draught");
   return <section className="thermal-panel" aria-label="Thermal seating details">
     <h3>Winter comfort</h3>
-    <p>Assigned zones · {plan ? "Plan v"+plan.version : "Venue capacity only"} · Tap a zone to filter.</p>
+    <p>Planner estimates · No temperature sensors · Tap a zone to filter.</p>
     <div className="thermal-zones">
       {report.totals.map(t=><button key={t.zone} type="button" aria-pressed={zone===t.zone}
         onClick={()=>setZone(zone===t.zone ? "all" : t.zone)}>

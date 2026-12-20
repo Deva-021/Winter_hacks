@@ -90,6 +90,27 @@ def main():
                 assert len(download.read())==export["sizeBytes"]>0
             print(kind,export["sizeBytes"])
 
+        # Exercise a new plus-one against the approved plan and replay the same reply.
+        extra = {**data, "plusOnes": 1, "idempotencyKey": actor + "-extra"}
+        for replay in (False, True):
+            req = Request(url, data=json.dumps(extra).encode(),
+                          headers={"Content-Type": "application/json"})
+            with urlopen(req, timeout=25) as reply:
+                result = json.load(reply)
+            assert result["plusOnesAdded"] == 1 and result["attending"] == 5
+            assert result["needsReplan"] and bool(result.get("idempotentReplay")) == replay
+        with urlopen(url, timeout=25) as reply:
+            current_members = json.load(reply)["members"]
+        assert len(current_members) == 5
+        decline = {"attending": {m["guestId"]: False for m in current_members},
+                   "idempotencyKey": actor + "-decline"}
+        with urlopen(Request(url, data=json.dumps(decline).encode(),
+                             headers={"Content-Type": "application/json"}), timeout=25) as reply:
+            result = json.load(reply)
+        assert result["attending"] == 0 and result["needsReplan"]
+        assert call(root + "/plans/1")["status"] == "approved"
+        print("Post-approval plus-one, repeat RSVP and full decline passed")
+
 
 if __name__ == "__main__":
     main()

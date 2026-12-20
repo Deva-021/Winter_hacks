@@ -1,211 +1,88 @@
-# WarmSeatAI | Shaadi Seating Solver
+# WarmSeatAI · Shaadi Seating Solver
 
-[Live site](https://main.d2oy1l8w463155.amplifyapp.com/) | [Demo walkthrough](docs/RELEASE_HANDOFF.md) | [Project report](docs/PROJECT_REPORT.md) | [AWS checks](docs/AWS_RELEASE.md)
+**Four hundred guests. Three heated tables. A family calls after the plan is approved.**
 
-A winter wedding planner for 400 confirmed guests. Keep families together where required, find accessible tables and protect elders from the draught. Compare two weddings with different heating constraints. A public family RSVP in the cloud test increased attendance to 403 while keeping all 400 original table assignments.
+WarmSeatAI helps wedding planners seat guests, explain the choices and handle late replies without losing the approved chart. A family replies through a private household link. The planner sees who needs a seat, who would move and which rules apply.
 
-![Kashmir entrance](docs/screenshots/gulmarg-entrance.jpg)
+[Live planner](https://main.d2oy1l8w463155.amplifyapp.com/) · [Narrated demo · 2:14](docs/WarmSeatAI-demo.mp4) · [Four-page submission PDF](docs/WarmSeatAI.pdf) · [Short writeup](docs/SUBMISSION.md)
 
-**Release gates** | 35 backend tests, 22 frontend tests, a production export, CDK synthesis, template lint and 17 AWS checks. See the release report for live browser coverage and remaining acceptance tests.
+![Gulmarg wedding workspace with the seating plan](docs/screenshots/release-home.jpg)
 
-## ✨ The feature tour
+## Try the difficult case
 
-### 1 · A real constraint engine (the differentiator)
+1. Sign in and choose **Gulmarg palace**. With an existing wedding, expand **Create a separate winter demo**. For a blank event choose **Create wedding** or **New wedding** instead.
+2. In **Command center**, open **Thermal** and check how many warm seats are still open for a party of three. Select a route from the entrance to an accessible table. The geometry is an estimate. Verify clearances at the venue.
+3. Search **Rajesh Malhotra** and **Suresh Malhotra**. Inspect each table and the guest explanations. Select **Review seating plan** and approve the first draft.
+4. Select **Share RSVP link**. Search for Chopra and choose the four-person household with three pending replies. Copy the private link, open it in a new tab and confirm everyone. The same picker is under **Guests → Households**. Draft email opens the planner’s email app.
+5. Run **Create plan** again. Review the new draft alongside the approved plan. Approve the desired version before exporting. Try dragging a guest onto another table under **Floor map → Manual editor**. The server checks the proposed assignments.
 
-Hard constraints — **capacity, wheelchair-accessible tables, separated
-guests, must-sit-together groups, manual locks** — are binary feasibility
-filters: no soft score can ever buy an accessibility violation. Soft
-preferences — household cohesion, **winter thermal comfort**, elderly
-walking distance, VIP tables, relationships, table fill — are optimised on
-top by greedy construction + simulated annealing with exact incremental
-cost accounting. Statuses are honest: `FEASIBLE / INFEASIBLE /
-OVERSUBSCRIBED / TIMED_OUT` — it never claims optimality it can't prove.
-When something is impossible it says **why**, in planner language:
+| Measured Gulmarg run on AWS | Outcome |
+| --- | --- |
+| First draft | 400 assignments, 400 explanations, 48 tables |
+| Winter comfort | 0 of 40 elders in the draught |
+| Access and separation | 8 of 8 at accessible tables, two uncles apart |
+| After three more confirmations | 403 seated, 400 kept their tables, 0 moved |
+| Approval | The original plan remained approved during review |
 
-> "Must-sit-together group of 12 exceeds every table capacity"
-> "6 wheelchair guests but only 4 accessible seats"
-> "'must sit together' and 'must not sit together' conflict for Rajesh and Suresh"
+The test uses fictional guests. Empty seats, locks and family rules determine whether the next event can achieve zero moves.
 
-### 2 · Explained decisions
+![Estimated entrance route with a turning circle and thermal zones](docs/screenshots/release-route.jpg)
 
-Every single seat comes with plain-language reasons — click any guest
-chip on the plan:
-
-> **Why this seat?**
-> • Must-sit-together group: Vikram Joshi, Nikhil Joshi, Amit Joshi
-> • With 3 household member(s)
-> • Warm-zone seat (winter comfort)
-
-### 3 · Stability-aware re-optimization
-
-A late RSVP anchors to the approved plan: previously seated guests
-return to their tables first, new guests fill the gaps. Measured on the
-flagship dataset: **the Chopras confirm +3 → plan v2 seats 403 guests
-with 0 of 400 existing guests moved** (0.7 s), stability ratio 100%.
-
-![Seating plan](docs/screenshots/plan.png)
-
-### 4 · Advanced visualization, everywhere
-
-All hand-rolled SVG — zero chart dependencies, fully interactive:
-
-- **Interactive floor plan** — drag tables, pan/zoom, warm/draught zone
-  bands, **comfort heatmap layer**, per-table **occupancy rings**,
-  layer toggles, moved-guest highlighting, guest search-spotlight
-- **Guest relationship network** — force-directed graph (custom physics
-  engine): households as colour clusters, constraint edges
-  (never-together pairs draw as dashed red), wheelchair/elderly/VIP
-  badges, drag nodes, spotlight a guest to light up their edges
-- **Insights hub** — five tabs: overview (attendance donut, seating
-  progress ring, venue mix), winter comfort & accessibility, the
-  **RSVP timeline** (cumulative attending per household response),
-  solver score/performance charts, the relationship graph
-
-![Insights](docs/screenshots/analytics-overview.png)
-![Relationship graph](docs/screenshots/relationship-graph.png)
-
-### 5 · The complete planner workflow
-
-Guest CRM with CSV import (client + server validation, duplicate &
-formula-injection protection) → visual venue editor → constraint builder
-(together / apart / nearby / VIP / warm-zone / guardian / lock) →
-**async optimizer** (job progress live from Step Functions) → plan
-versioning with **approval workflow** → manual seat moves (validated
-against every hard constraint server-side, rejected with the exact
-violation) → exports (CSV ×3, zero-dependency **PDF report**, JSON
-layout) → public invite-link RSVP page → audit log + RBAC team roles.
-
-### 6 · Event-day: agents, live ops, and a built-in guide
-
-- **Agent Control Center** — a live hub-and-spoke map of the eight agents
-  (Guest Intelligence, Seating Optimization, Relationship, Venue,
-  Accessibility, Live Operations, Analytics, Communication). Honest
-  multi-agent design: each agent is a real deterministic module; the page
-  shows their true statuses and metrics, the human-approval queue, the
-  Step Functions workflow trace, and the activity feed — never a chat
-  simulation.
-- **Live Event Operations** — arrival check-in (search or household QR
-  invitations rendered as real QR codes), VIP and accessibility arrival
-  rings, one-tap cancellations, and stability-aware re-optimization when
-  the guest list changes after the plan was approved.
-- **Guide** — a built-in user manual: the five-step flow with every
-  option explained in plain language, so anyone can drive the product.
-
-![Agent Control Center](docs/screenshots/agent-center.png)
-![Live Event Operations](docs/screenshots/live-ops.png)
-
-![Gulmarg thermal view](docs/screenshots/gulmarg-thermal.jpg)
-
-## Local performance
-
-Measured over three runs per standard demo using Python 3.12. These times exclude network, workflow orchestration and rendering. See [raw results](docs/benchmarks.json).
-
-| Guests | Solver result | Median | Max | Tables used |
-|---:|---|---:|---:|---:|
-| 100 | FEASIBLE | 0.21 s | 1.5 s | 17 |
-| 200 | FEASIBLE | 0.48 s | 0.53 s | 34 |
-| 400 | FEASIBLE | 0.99 s | 1.06 s | 39 |
-| 600 | FEASIBLE | 1.49 s | 1.54 s | 59 |
-| 1000 | FEASIBLE | 1.81 s | 1.81 s | 100 |
-
-## Start or deploy
-
-Follow [the walkthrough](docs/RELEASE_HANDOFF.md) for the public and local planner. For repeatable releases use [the Stockholm deployment guide](docs/DEPLOY_FROM_ZERO.md). The hosted branch receives a static Next.js export. A separate CloudFormation stack runs the APIs and solver.
-
-## 🏗️ Architecture
+## How AWS runs the wedding
 
 ```mermaid
-flowchart LR
-    U["Browser"] --> CF["AWS Amplify Hosting<br/>(Next.js)"]
-    U --> AGW["API Gateway (2 APIs)<br/>private: Cognito JWT · public: throttled"]
-    AGW --> L1["Lambda · ApiLambda"]
-    AGW --> L2["Lambda · RsvpLambda"]
-    L1 -->|"start_execution"| SFN["Step Functions<br/>load→validate→solve→<br/>validate→compare→persist"]
-    SFN --> L3["Lambda · WorkflowLambda<br/>(same solver code)"]
-    L1 --> DDB[("DynamoDB<br/>single table")]
-    L2 --> DDB
-    L3 --> DDB
-    L2 --> EB["EventBridge"] --> L4["Lambda · Notifier"] --> DDB
-    L3 --> S3
-    L1 --> S3["S3 snapshots and exports<br/>(pre-signed)"]
-    COG["Cognito Hosted UI"] --> U
-    CW["CloudWatch + X-Ray"] -.-> L1 & L2 & L3 & L4
+flowchart TD
+  H[Amplify Hosting] --> UI[Next.js and Three.js in browser]
+  UI --> C[Cognito sign-in]
+  C -->|ID token| UI
+  UI --> P[Planner API Gateway]
+  P --> A[Planner Lambda]
+  A --> D[(DynamoDB)]
+  A --> S[Step Functions]
+  S --> W[Workflow Lambda]
+  W --> D
+  W --> B[(Private S3 snapshots and exports)]
+  A --> B
+  UI --> R[Household RSVP API Gateway]
+  R --> L[RSVP Lambda]
+  L --> D
+  L --> E[EventBridge]
+  E --> N[Notifier Lambda]
+  N --> D
 ```
 
-**Local-first with ONE implementation**: the exact same Python handlers,
-solver, and workflow steps run (a) in `pytest`, (b) behind the local dev
-server, and (c) inside Lambda + Step Functions. Local mode is labelled
-everywhere (`x-warmseat-mode: local` header + UI banner) — local success
-is never confused with cloud deployment.
+The planner API checks identity and wedding membership. The RSVP API scopes access to a household. Treat each link as private. EventBridge activity appears on the next dashboard refresh. A planner initiates replanning and approves the result. CloudWatch tracks logs and alarms. The SAM template configures X-Ray tracing. The Python solver makes the seating decisions.
 
-## 📁 Repository layout
+## Run locally
 
-```
-warmseat-ai/
-├── backend/
-│   ├── src/
-│   │   ├── solver/            # ← the constraint engine (model, costs,
-│   │   │                      #    construct, anneal, validate, explain)
-│   │   ├── api_handlers.py    # weddings/guests/tables/constraints/demo
-│   │   ├── plans_jobs.py      # plans, optimization jobs, analytics
-│   │   ├── rsvp_handlers.py   # public RSVP (idempotent, plus-ones)
-│   │   ├── steps.py           # Step Functions steps (ASL targets)
-│   │   ├── local_workflow.py  # the local mirror of the ASL
-│   │   ├── db.py              # DynamoDB access (boto3 or local JSON)
-│   │   ├── exporter.py        # CSV/PDF/JSON exports (S3 or local)
-│   │   └── demodata.py        # deterministic 100–1000 guest dataset
-│   ├── statemachine/          # optimization.asl.json
-│   └── tests/                 # 35 tests incl. 1000-guest E2E
-├── frontend/                  # Next.js 15 + TS strict + Tailwind
-│   └── src/
-│       ├── app/               # routes (landing → guide)
-│       └── components/        # FloorCanvas, RelationshipGraph, charts
-├── infrastructure/template.yaml   # backend stack (cfn-lint clean)
-├── scripts/                   # dev · deploy · verify · smoke · benchmark
-├── .github/workflows/ci.yml   # CI: tests + build + cfn-lint
-├── amplify.yml                # frontend hosting (backend is explicit)
-└── docs/                      # technical reports + hackathon kit + screenshots
+Use Python 3.12, Node.js 22 or 24 and npm. From the project root run the backend in one terminal.
+
+```sh
+python scripts/local_server.py
 ```
 
-## ✅ Testing & quality
+In a second terminal run the frontend.
 
-```bash
-python3 -m pytest backend/tests -q     # 35 tests — solver, API, E2E
-(cd frontend && npm test)             # 22 frontend tests
-(cd frontend && npm run build)           # strict TS production build
-python3 scripts/benchmark_solver.py    # real measurements
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
 
-Check `.github/workflows/ci.yml` for the CI jobs.
+Open [localhost:3000/dashboard](http://localhost:3000/dashboard). Default development mode uses a local identity, local JSON storage and the same Python handlers. Leave AWS environment variables unset for local use. To reproduce the algorithm example without a browser, run `python scripts/winter_demo.py`.
 
-## 📚 Documentation
+## Find the implementation
 
-| Doc | What's inside |
-|---|---|
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | System, data-flow, workflow + 6 diagrams |
-| [DEPLOY_FROM_ZERO](docs/DEPLOY_FROM_ZERO.md) | PowerShell deployment — Amplify and SAM |
-| [DATABASE_DESIGN](docs/DATABASE_DESIGN.md) | Single-table layout, access patterns, isolation |
-| [OPTIMIZATION_METHODOLOGY](docs/OPTIMIZATION_METHODOLOGY.md) | The math model, algorithms, benchmarks |
-| [AWS_DEPLOYMENT](docs/AWS_DEPLOYMENT.md) | Release routes and development alternatives |
-| [SECURITY](docs/SECURITY.md) | AuthN/AuthZ, tenant isolation, hardening |
-| [API_DOCUMENTATION](docs/API_DOCUMENTATION.md) | Every endpoint with examples |
-| [LOCAL_DEVELOPMENT](docs/LOCAL_DEVELOPMENT.md) | Local-first workflow |
-| [TESTING](docs/TESTING.md) | Suites, coverage philosophy |
-| [COST_ESTIMATION](docs/COST_ESTIMATION.md) | Illustrative estimates only |
-| [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md) | Honest boundaries |
-| [HACKATHON_KIT](docs/HACKATHON_KIT.md) | 3-min demo script + writeup template |
+| Area | Source | Guide |
+| --- | --- | --- |
+| Dashboard, households and RSVP | [Pages](frontend/src/app), [invitation picker](frontend/src/components/Invitations.tsx) | [Walkthrough](docs/RELEASE_HANDOFF.md) |
+| Three.js hall, SVG floor, route preview | [Components](frontend/src/components), [aisle search](frontend/src/lib/aisle.ts) | [Venue scope](docs/VENUE_REVIEW.md) |
+| Construction, repair, scoring and checks | [Solver](backend/src/solver), [workflow](backend/statemachine/optimization.asl.json) | [Algorithm comparisons](docs/ALGORITHMS.md) |
+| Planner, household and activity APIs | [Python handlers](backend/src) | [API](docs/API_DOCUMENTATION.md) · [Data model](docs/DATABASE_DESIGN.md) |
+| Infrastructure and release | [SAM](infrastructure/template.yaml), [hosting](infrastructure/hosting.yaml), [release scripts](scripts) | [Deploy from zero](docs/DEPLOY_FROM_ZERO.md) |
 
-## 🎯 Winter Hacks compliance
+## Reproduce the checks
 
-WarmSeatAI uses AWS Amplify, Step Functions and Lambda for the Winter Hacks 2026 seating challenge. Cloud usage can incur charges.
+Install pytest in a Python 3.12 environment. Run `python -m pytest backend/tests -q`. In frontend run `npm test` and `npm run build`. In infrastructure/cdk run `npm ci` and `npm run synth -- --quiet`. Lint both YAML templates with cfn-lint. Run `python scripts/package_release.py` to create a checked source ZIP under dist.
 
-## Team
-
-**Attack on WIFI** — Devendra Reddy Kalthireddy (leader), Muzzammil
-Shaik, Vivek Bammidi (+ fourth seat as registered). Built with Next.js,
-TypeScript, Tailwind CSS, Python, AWS SAM — and a custom constraint
-engine.
-
-## More information
-
-[Seating studio, solver and architecture](docs/SEATING_STUDIO.md) | [How the planner works](docs/PROJECT_REPORT.md) | [Release checks](docs/AWS_RELEASE.md)
+The Stockholm release uses the SAM and hosting stacks. The CDK option is an alternative. See [AWS results](docs/AWS_RELEASE.md), [project report](docs/PROJECT_REPORT.md) and [limitations](docs/KNOWN_LIMITATIONS.md). The resource check reads the deployed services. The cloud scenario creates synthetic data and exports in the selected environment.

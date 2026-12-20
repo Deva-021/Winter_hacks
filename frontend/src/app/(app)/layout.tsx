@@ -68,7 +68,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user) {
     return (
       <div className="min-h-screen grid place-items-center px-6 bg-cover bg-center" style={{backgroundImage:"linear-gradient(#10090475,#100904ac),url('/kashmir.webp')"}}>
-        <div className="card p-10 max-w-md text-center !bg-ivory">
+        <div className="relative card p-10 w-full max-w-md text-center !bg-ivory ring-1 ring-amber-100 ring-offset-4 ring-offset-amber-800 shadow-2xl">
+          <div aria-hidden="true" className="mb-4 text-amber-800 tracking-[.5em]">&#10087; &#10022; &#10087;</div>
           <h1 className="font-display text-2xl">Sign in required</h1>
           <p className="text-sm text-warmgrey mt-2 mb-6">
             {process.env.NEXT_PUBLIC_AUTH_MODE === "cognito"
@@ -163,6 +164,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* ---------------- main ---------------- */}
       <div className="flex-1 min-w-0 flex flex-col">
         {process.env.NEXT_PUBLIC_AUTH_MODE !== "cognito" && <div className="text-xs text-center py-1 bg-sand">Local demo</div>}
+        {list && list.weddings.length > 1 && <select aria-label="Active wedding" className="md:hidden input text-sm" value={wid || ""}
+          onChange={e=>setWedding(list.weddings.find(w=>w.weddingId===e.target.value) || null)}>
+          {list.weddings.map(w=><option key={w.weddingId} value={w.weddingId}>{w.name}</option>)}
+        </select>}
         {/* mobile nav */}
         <div className="md:hidden flex gap-1 overflow-x-auto px-3 py-2 border-b border-champagne/60 bg-white/60">
           {NAV.map(({ href, label, icon: Icon }) => (
@@ -178,7 +183,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </div>
-        <main className="flex-1 p-5 md:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-5 md:p-8 max-w-7xl w-full mx-auto" key={wid}>{children}</main>
 
         {/* live activity ticker */}
         <footer className="border-t border-champagne/60 px-5 py-2 bg-white/50 flex items-center gap-3 overflow-hidden">

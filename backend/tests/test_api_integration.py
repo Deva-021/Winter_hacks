@@ -455,3 +455,24 @@ def test_draft_approval_rechecks_current_rsvps(demo_wedding):
     assert status == 422
     assert any(v["type"] == "unassigned" for v in body["error"]["violations"])
     assert api("GET", f"{base}/plans/{version}")[1]["status"] == "draft"
+
+
+def test_plus_one_after_approval_and_full_decline(demo_wedding):
+    base = f"/api/v1/weddings/{demo_wedding}"
+    _, job = api("POST", base + "/optimization/jobs", {"timeLimitSec": 3})
+    plan = base + "/plans/" + str(job["result"]["planVersion"])
+    assert api("POST", plan + "/approve")[0] == 200
+    groups = api("GET", base + "/households")[1]["households"]
+    family = next(h for h in groups if h["householdId"] == "hh_chopra")
+    code = family["inviteCode"]
+    data = {"attending": {m["guestId"]: m["rsvpStatus"] == "confirmed"
+                          for m in family["members"]},
+            "plusOnes": 1, "idempotencyKey": "plus-after-approval"}
+    status, result = rsvp("POST", code, data)
+    assert status == 200 and result["needsReplan"] and result["attending"] == 2
+    assert rsvp("POST", code, data)[1]["idempotentReplay"]
+    members = rsvp("GET", code)[1]["members"]
+    assert len(members) == len(family["members"]) + 1
+    status, result = rsvp("POST", code, {"attending": {m["guestId"]: False for m in members}})
+    assert status == 200 and result["attending"] == 0 and result["needsReplan"]
+    assert api("GET", plan)[1]["status"] == "approved"

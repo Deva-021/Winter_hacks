@@ -1,12 +1,13 @@
 "use client";
 /** Dashboard — wedding overview, RSVP stats, seating status, live feed. */
+import Invitations from "@/components/Invitations";
 import PlanEvidence from "@/components/PlanEvidence";
 import dynamic from "next/dynamic";
 const Venue3D = dynamic(() => import("@/components/Venue3D"), {ssr:false});
 import FloorCanvas from "@/components/FloorCanvas";
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarHeart, Plus, Sparkles, Users2, Accessibility } from "lucide-react";
+import { Plus, Share2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { useApp, storedWeddingId } from "@/lib/store";
@@ -33,6 +34,7 @@ export default function DashboardPage() {
   const [date, setDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ m: string; k: "ok" | "err" } | null>(null);
+  const [share, setShare] = useState(false);
   const wid = wedding?.weddingId;
 
   const { data: list, refresh: refreshList, error: listError } = useApi<{ weddings: Wedding[] }>(
@@ -87,21 +89,23 @@ export default function DashboardPage() {
     setBusy(true);
     try {
       const w = await api.post<Wedding>("/api/v1/weddings", {
-        name: demo ? (scene === "gulmarg" ? "Zoya & Kabir · Gulmarg" : "Kashmir Winter Shaadi") : name,
+        name: demo ? (scene === "gulmarg" ? "Zoya & Kabir · Gulmarg" : "Kashmir Winter Shaadi") : name.trim(),
         eventDate: demo ? "2026-12-28" : date,
         venueName: demo ? (scene === "gulmarg" ? "Chinar Palace, Gulmarg" : "Snowfall Hall, Srinagar") : "",
       });
-      setWedding(w);
       setShowCreate(false);
       refreshList();
       inspect(null);
       if (demo) {
         await api.post(`/api/v1/weddings/${w.weddingId}/demo-data`, {confirm:true,size:400,scene});
         await api.post(`/api/v1/weddings/${w.weddingId}/optimization/jobs`, {timeLimitSec:8});
+        setWedding(w);
         window.location.assign("/dashboard");
         return;
       }
+      setWedding(w);
       setName("");
+      setDate("");
       setToast({ m: `Wedding "${w.name}" created`, k: "ok" });
     } catch (e) {
       setToast({ m: e instanceof ApiError ? e.message : "Failed", k: "err" });
@@ -139,6 +143,25 @@ export default function DashboardPage() {
         <span>{busy?"Preparing wedding…":"Create & solve →"}</span>
       </button>)}
   </section>;
+  const createForm = <Modal open={showCreate} onClose={() => setShowCreate(false)} title="New wedding">
+          <form className="space-y-4" onSubmit={e=>{e.preventDefault(); if (!busy) void createWedding();}}>
+            <p className="text-sm">Start with an empty guest list. Your other weddings stay separate.</p>
+            <div>
+              <label htmlFor="w-name" className="label">Wedding name</label>
+              <input className="input" id="w-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)}
+                placeholder="Aditi & Arjun" autoFocus />
+            </div>
+            <div>
+              <label htmlFor="w-date" className="label">Event date</label>
+              <input className="input" id="w-date" type="date" value={date}
+                onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <button className="btn-primary w-full justify-center" disabled={busy || !name.trim()}
+              type="submit">
+              {busy ? "Creating…" : "Save wedding"}
+            </button>
+          </form>
+        </Modal>;
   if (!wedding && list.weddings.length === 0) {
     return (
       <>
@@ -149,24 +172,7 @@ export default function DashboardPage() {
               </button>
         </div>
         {demos}
-        <Modal open={showCreate} onClose={() => setShowCreate(false)} title="New wedding">
-          <div className="space-y-4">
-            <div>
-              <label className="label">Wedding name</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)}
-                placeholder="Aditi & Arjun" autoFocus />
-            </div>
-            <div>
-              <label className="label">Event date</label>
-              <input className="input" type="date" value={date}
-                onChange={(e) => setDate(e.target.value)} />
-            </div>
-            <button className="btn-primary w-full justify-center" disabled={busy || !name.trim()}
-              onClick={() => createWedding()}>
-              Create wedding
-            </button>
-          </div>
-        </Modal>
+        {createForm}
         {toast && <Toast message={toast.m} kind={toast.k} onDone={() => setToast(null)} />}
       </>
     );
@@ -174,15 +180,18 @@ export default function DashboardPage() {
 
   const s = detail?.stats;
   const seating = analytics?.seating;
-
   return (
     <div>
+      {createForm}
+      {share && wedding && <Invitations key={"invites-"+wid} wedding={wedding} close={()=>setShare(false)}/>}
       <header className={"event-cover mb-4 "+(wedding?.venueName?.includes("Gulmarg") ? "gulmarg" : "")}>
         <p className="uppercase tracking-widest text-xs mb-3">{detail?.wedding.venueName} {detail?.wedding.eventDate || "Wedding workspace"}</p>
         <h1>{wedding?.name}</h1>
         <div className="flex gap-3 mt-6 flex-wrap">
-          <a className="btn-primary" href={version ? `/plans/${version}` : "/optimizer"}>{version ? `Review plan v${version}` : "Generate seating plan"}</a>
+          <a className="btn-primary" href={version ? `/plans/${version}` : "/optimizer"}>{version ? "Review seating plan" : "Generate seating plan"}</a>
           <Link className="btn-ghost !bg-white" href="/live">Manage arrivals</Link>
+          <button className="btn-ghost !bg-white" onClick={()=>setShowCreate(true)}><Plus size={15}/> Create wedding</button>
+          <button className="btn-ghost !bg-white" onClick={()=>setShare(true)}><Share2 size={15}/> Share RSVP link</button>
         </div>
       </header>
       <details className="mb-4" open={typeof window!=="undefined" && window.location.hash==="#demos"}>
@@ -190,7 +199,7 @@ export default function DashboardPage() {
         {demos}
       </details>
       {error && <ErrorNote message={error} onRetry={refresh}/>}
-      {s && s.total === 0 && <Card className="p-5 mb-4"><h2 className="font-display text-xl">Load a winter wedding</h2><div className="flex flex-wrap gap-3 mt-3">{[400,600,1000].map(size => <button key={size} disabled={busy} className="btn-ghost" onClick={() => seedDemo(size)}>{size} guests</button>)}</div></Card>}
+      {s && s.total === 0 && <Card className="p-5 mb-4"><h2 className="font-display text-xl">Set up your wedding</h2><div className="flex gap-2 flex-wrap mt-3"><Link href="/guests" className="btn-primary">Add or import guests</Link><Link className="btn-ghost" href="/venue">Add tables</Link></div><p className="mt-4 text-xs">Or start with sample guests and tables</p><div className="flex flex-wrap gap-3 mt-3">{[400,600,1000].map(size => <button key={size} disabled={busy} className="btn-ghost" onClick={() => seedDemo(size)}>{size} guests</button>)}</div></Card>}
       <div className="studio-metrics mb-4">
         <Link href="/guests"><strong>{s?.confirmed ?? "..."}</strong><small>Confirmed guests</small></Link>
         <Link href="/optimizer"><strong>{seating?.seated ?? "..."}</strong><small>Seats assigned</small></Link>
@@ -198,7 +207,7 @@ export default function DashboardPage() {
         <Link href="/analytics"><strong>{analytics?.comfort.wheelchairSeatedAccessible ?? "..."}</strong><small>Accessible placements</small></Link>
       </div>
       <section className="grid xl:grid-cols-[minmax(0,1fr)_295px] gap-4">
-        <Card className="p-3 min-w-0">
+        <Card className="p-3 min-w-0 !backdrop-blur-none">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="font-display text-xl">Reception hall</h2>
             <Link className="btn-ghost text-sm" href="/venue">Edit layout</Link>
@@ -223,10 +232,13 @@ export default function DashboardPage() {
             {picked ? <>
               <button className="underline text-xs mb-3" onClick={()=>{setSelected(null);setQuery("");setFilter("All");}}>All tables</button>
               <h3 className="font-display text-2xl">{picked.name}</h3>
-              <p>{seats.get(picked.tableId)?.length ?? 0} of {picked.capacity} filled / {picked.zone}</p>
+              <p>{seats.get(picked.tableId)?.length ?? 0} of {picked.capacity} filled · {Math.max(0,picked.capacity-(seats.get(picked.tableId)?.length ?? 0))} open</p>
+              <p className="text-sm">{picked.shape==="round"?"Round":"Rectangular"} · {picked.zone} zone{picked.locked?" · Locked":""}</p>
+              {picked.zone==="draught" && seats.get(picked.tableId)?.some(g=>g.ageGroup==="elderly") && <p role="alert" className="text-amber-900">Elder in a draught. Check warm tables before approval.</p>}
               {picked.wheelchairAccessible && <p className="text-forest">Wheelchair accessible</p>}
               <div className="mt-3 max-h-60 overflow-auto">{seats.get(picked.tableId)?.map(g=>
                 <details open={guestFocus===g.guestId} className="py-2 border-t" key={g.guestId}><summary className="cursor-pointer">{g.name}</summary>
+                <p className="text-xs mt-1">{households?.households.find(h=>h.members.some(m=>m.guestId===g.guestId))?.name} · {g.ageGroup}{g.wheelchair?" · Wheelchair access":""}</p>
                 <p className="text-xs mt-1">{plan?.explanations?.[g.guestId]?.join(" ") || "Assigned by planner"}</p></details>) ?? "No guests assigned"}</div>
             </> : <>
               <p className="text-xs text-warmgrey mb-2">{visible.length} tables</p>

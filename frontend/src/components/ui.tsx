@@ -104,12 +104,13 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className={`card w-full ${wide ? "max-w-2xl" : "max-w-md"} max-h-[85vh] overflow-y-auto`}
+        role="dialog" aria-modal="true" aria-label={title}
+        className={`card w-full !bg-ivory ${wide ? "max-w-2xl" : "max-w-md"} max-h-[85vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-champagne/60">
           <h3 className="font-display text-lg">{title}</h3>
-          <button onClick={onClose} className="text-warmgrey hover:text-charcoal">
+          <button aria-label="Close" onClick={onClose} className="text-warmgrey hover:text-charcoal">
             <X size={18} />
           </button>
         </div>

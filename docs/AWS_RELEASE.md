@@ -4,7 +4,7 @@
 
 ## Release record
 
-Stockholm (`eu-north-1`) hosts two CloudFormation stacks. The hosting stack `warmseat-hosting` reported `StackStatus=UPDATE_COMPLETE`. Amplify branch `main` reported `jobId=3` and `status=SUCCEED`. The backend stack `warmseat-production` reported `StackStatus=UPDATE_COMPLETE`. The DynamoDB table reported `TableStatus=ACTIVE` with `BillingMode=PAY_PER_REQUEST`. Scope is this release in this region.
+Stockholm (`eu-north-1`) hosts two CloudFormation stacks. The hosting stack `warmseat-hosting` reported `StackStatus=UPDATE_COMPLETE`. Amplify branch `main` reported `jobId=6` and `status=SUCCEED`. The backend stack `warmseat-production` reported `StackStatus=UPDATE_COMPLETE`. The DynamoDB table reported `TableStatus=ACTIVE` with `BillingMode=PAY_PER_REQUEST`. Scope is this release in this region.
 
 The deployment uses a manual Amplify ZIP built from Next.js output. It contains compiled web assets. The downloadable WarmSeatAI source ZIP is separate and includes the frontend, backend, tests, infrastructure and handoff. The deployed backend uses the SAM CloudFormation transform with Python Lambda functions. CDK was synthesised as an alternative. This deployment did not execute the Git-based workflow.
 
@@ -42,14 +42,14 @@ flowchart LR
 
 | Test | Result |
 |---|---|
-| Python 3.12 and pytest | 35 passed, including 58-version history, venue spacing and rule consistency across the demo sizes |
-| Frontend | npm ci, 22 passing Vitest tests, Next.js 15.5.31 production build and static export |
+| Python 3.12 and pytest | 37 passed, including 58-version history, venue spacing and rule consistency across the demo sizes |
+| Frontend | npm ci, 24 passing Vitest tests, Next.js 15.5.31 production build and static export |
 | Infrastructure | CDK synthesis succeeded, cfn-lint passed on the backend and hosting templates |
 | AWS verification | 17 checks passed in Stockholm, including both APIs, four Lambda functions, DynamoDB, Cognito, the workflow, S3, EventBridge and two alarms |
 | Hosted browser | Homepage HTTP 200, WebGL canvas visible, entrance completed, planner opened Cognito, mobile reduced motion passed |
 | Route checks | A direct plan URL required sign-in. An unknown invite displayed a helpful error. A callback without a code prompted a new login. Frontend health returned HTTP 200 with `ok=true` and `mode=aws` |
 | Negative API tests | Anonymous planner request returned HTTP 401. Unknown invitation returned HTTP 404 |
-| Local planner browser | Created Gulmarg from the dashboard, waited for 400 placements, opened Thermal and navigated to plan v1 |
+| Local planner browser | Created Gulmarg from the dashboard, waited for 400 placements, opened Thermal and approved the draft, submitted a family reply and inspected the 403-person plan. A drop on a full table returned HTTP 422 |
 
 ### Cloud wedding scenario
 
@@ -62,6 +62,12 @@ The operator check invokes the deployed planner Lambda via an IAM-authorised tes
 | After approval | Chopra household confirmation returned `needsReplan=true` |
 | Second draft | 403 seated. Comparison returned `previousVersion=1`, `added=3`, `departed=0`, `kept=400`, `moved=0` and `stabilityRatio=1`. Version 1 remained approved |
 | Side effects | EventBridge activity observed. CSV and PDF downloaded and matched the byte counts reported by the export API |
+
+### Additional release checks
+
+The operator script also sent a post-approval plus-one. The public endpoint returned five attending and requested a replan. A replay with the same key left exactly five members. The family then declined all five places. The endpoint returned zero attending and the earlier approval remained intact. These final synthetic responses are separate from the 403-seat comparison above.
+
+In local Chromium, the planner opened every camera preset, selected a table route, searched for a guest, copied a household link, opened the invitation, created a separate blank wedding, refreshed and switched back on a mobile viewport. These checks used a disposable JSON store. The demo video uses local screenshots and a synthesised voice. A second local browser pass submitted a full household decline and received HTTP 200 with zero attendees. The hosted dashboard, RSVP and plan JavaScript files were compared byte for byte with the job 6 export. The live browser reached the Cognito sign-in page and the unknown-invitation error screen.
 
 ### Scale measurements
 

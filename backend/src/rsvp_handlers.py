@@ -84,12 +84,15 @@ def submit_rsvp(event, _context=None):
         raise ApiError(400, "VALIDATION",
                        "Members do not belong to this household")
 
-    confirmed = 0
+    if not isinstance(accessibility, dict) or not isinstance(dietary, dict):
+        raise ApiError(400, "VALIDATION", "Access and dietary requests must be member maps")
     for gid, wants in attending.items():
-        g = members[gid]
         if not isinstance(wants, bool):
             raise ApiError(400, "VALIDATION",
                            f"attending['{gid}'] must be true/false")
+    confirmed = 0
+    for gid, wants in attending.items():
+        g = members[gid]
         g["rsvpStatus"] = "confirmed" if wants else "declined"
         g["updatedAt"] = now()
         if wants:
@@ -125,7 +128,7 @@ def submit_rsvp(event, _context=None):
                 "createdAt": now(), "updatedAt": now(), "version": 1,
             }
             db.put(item, must_not_exist=True)
-            new_guests.append(gid)
+            new_guests.append(item)
         confirmed += plus_ones
 
     # ---- does the approved plan need a re-run? ---------------------------

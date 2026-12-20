@@ -347,3 +347,27 @@ def test_multiple_preferences_on_same_pair_have_distinct_penalties():
                          [{"type": "nearby", "guests": ["a", "b"], "priority": "low"},
                           {"type": "together", "guests": ["a", "b"], "priority": "high"}])
     assert solve(data)["score"]["breakdown"]["relationship"] == 18
+
+
+
+def test_repair_can_make_room_by_relocating_two_units():
+    guests = [mkguest("a"), mkguest("b"), mkguest("c"), mkguest("d")]
+    tables = [mktable("accessible", 2, acc=True), mktable("overflow", 2)]
+    guests[2]["wheelchair"] = True
+    data = small_problem(guests, tables, [
+        {"type": "together", "priority": "mandatory", "guests": ["c", "d"]},
+    ])
+    from solver.construct import repair
+    from solver.costs import CostTracker
+    from solver.model import load_problem
+    problem, _, _ = load_problem(data)
+    tracker = CostTracker(problem)
+    for guest in ("a", "b"):
+        tracker.place(problem.units[problem.unit_of_guest[guest]], "accessible")
+    pending = problem.units[problem.unit_of_guest["c"]]
+    assert repair(problem, tracker, [pending]) == []
+    assignments = {guest: tracker.unit_table[unit]
+                   for guest, unit in problem.unit_of_guest.items()}
+    assert assignments == {"a": "overflow", "b": "overflow",
+                           "c": "accessible", "d": "accessible"}
+    assert validate(data, assignments) == []

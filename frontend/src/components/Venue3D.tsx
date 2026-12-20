@@ -46,6 +46,8 @@ const VIEWS: { id: VenueViewName; label: string }[] = [
   { id: "warm", label: "Warm side" },
   { id: "top", label: "Top view" },
   { id: "cinematic", label: "Cinematic" },
+  { id: "balcony", label: "Balcony" },
+  { id: "arrival", label: "Guest arrival" },
 ];
 
 const QUALITIES: { id: VenueQuality; label: string }[] = [
@@ -84,7 +86,18 @@ export default function Venue3D({
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [view, setView] = useState<VenueViewName>("overview");
   const [quality, setQuality] = useState<VenueQuality>("auto");
-  const [autoOrbit, setAutoOrbit] = useState(true);
+  const [autoOrbit, setAutoOrbit] = useState(()=>typeof window==="undefined" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [expanded,setExpanded] = useState(false);
+  const [destination,setDestination] = useState("");
+  const [distance,setDistance] = useState<number|null>(null);
+  const destinationRef=useRef("");
+  destinationRef.current=destination;
+  useEffect(()=>{
+    if(!expanded)return;
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};
+    window.addEventListener("keydown",escape);
+    return ()=>window.removeEventListener("keydown",escape);
+  },[expanded]);
   const [thermal,setThermal] = useState(false);
   const thermalRef = useRef(false);
   thermalRef.current = thermal;
@@ -162,8 +175,11 @@ export default function Venue3D({
         setLabels(wantLabels);
         ctrlRef.current = ctrl;
         readyOnceRef.current = true;
-        ctrl.setView("overview");
-        setView("overview");
+        if(destinationRef.current){
+          setDistance(ctrl.route(destinationRef.current));
+          ctrl.setView("top");
+        } else if(!selectedTableRef.current) ctrl.setView(thermalRef.current?"top":"overview");
+        setView(destinationRef.current || thermalRef.current ? "top":"overview");
         setStatus("ready");
       } catch {
         if (cancelled) return;
@@ -220,7 +236,7 @@ export default function Venue3D({
     <div
       ref={wrapRef}
       className={`relative w-full overflow-hidden rounded-2xl border border-champagne/60 bg-[#060d0a] shadow-card select-none ${className}`}
-      style={height ? { height } : undefined}
+      style={expanded ? {position:"fixed",inset:0,width:"100vw",height:"100dvh",zIndex:80,borderRadius:0} : height ? { height } : undefined}
       data-venue3d-status={status}
     >
       <div ref={mountRef} className="absolute inset-0" />
@@ -250,6 +266,16 @@ export default function Venue3D({
         </div>
       )}
 
+      {status==="ready" && <div className="absolute bottom-14 right-3 z-10 flex flex-col gap-1">
+        {[["Zoom in","+",.8],["Zoom out","−",1.25],["Reset camera","↺",0],["Full screen",expanded?"×":"⛶",-1]].map(([name,icon,factor])=>
+          <button key={name} type="button" aria-label={factor===-1 && expanded?"Exit full screen":String(name)}
+            title={String(name)} className="bg-black/70 rounded-lg w-8 h-8 text-white border border-white/25"
+            onClick={()=>{
+              if(factor===-1) setExpanded(!expanded);
+              else if(factor===0) pickView("overview");
+              else ctrlRef.current?.zoom(Number(factor));
+            }}>{icon}</button>)}
+      </div>}
       {/* live badge */}
       {status === "ready" && (
         <div className="absolute top-3 right-3 z-10 hidden sm:flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-md border border-white/10 px-2.5 py-1 text-[10.5px] text-ivory/80">
@@ -371,6 +397,20 @@ export default function Venue3D({
         </div>
       )}
     </div>
+    {status==="ready" && tables.some(t=>t.wheelchairAccessible) &&
+      <div className="mt-2 flex items-center flex-wrap gap-2 text-xs">
+        <select className="input text-xs !w-auto max-w-full" aria-label="Accessible route from entrance" value={destination}
+          onChange={e=>{
+            const id=e.target.value;
+            setDestination(id);
+            setDistance(ctrlRef.current?.route(id)??null);
+            if(id){setAutoOrbit(false);pickView("top");}
+          }}>
+          <option value="">Accessible routes · Off</option>
+          {tables.filter(t=>t.wheelchairAccessible).map(t=><option key={t.tableId} value={t.tableId}>Entrance → {t.name}</option>)}
+        </select>
+        {destination && <span role="status">{distance==null?"No clear route found. Review the layout.":`Approx. ${distance.toFixed(1)} m · 0.9 m path · 1.5 m turning circle`} Check clearance on site.</span>}
+      </div>}
     {changes && (changes.added>0 || changes.departed>0) && (
       <div role="status" className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 flex flex-wrap gap-2 items-center justify-between text-sm text-amber-950">
         <span>Saved plan: {changes.saved} seated &middot; Now: {changes.confirmed} confirmed

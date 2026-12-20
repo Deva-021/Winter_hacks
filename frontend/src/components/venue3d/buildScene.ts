@@ -18,6 +18,7 @@
  * Everything is instanced so 400–1000 guests stay fluid. Three.js is loaded
  * only on pages that mount Venue3D (dynamic import in Venue3D.tsx).
  */
+import { aisle } from "@/lib/aisle";
 import { palette } from "@/lib/thermal";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -46,11 +47,13 @@ export interface VenueSceneOptions {
   onHover?: (info: HoverInfo | null, x: number, y: number) => void;
 }
 
-export type VenueViewName = "overview" | "stage" | "warm" | "top" | "cinematic";
+export type VenueViewName = "overview" | "stage" | "warm" | "top" | "cinematic" | "balcony" | "arrival";
 /** Graphics quality: auto picks balanced; fast turns off shadows and extra effects. */
 export type VenueQuality = "auto" | "balanced" | "cinematic" | "fast";
 
 export interface VenueSceneController {
+  route: (tableId:string) => number | null;
+  zoom: (factor:number) => void;
   setView: (name: VenueViewName) => void;
   setSelected: (guestId: string | null) => void;
   setSelectedTable: (tableId: string | null) => void;
@@ -67,10 +70,10 @@ export interface VenueSceneController {
 /* ------------------------------ constants ------------------------------- */
 
 /** Metres per SVG floor-plan unit. */
-const S = 0.012;
+const S = 0.0145;
 const WARM_X_SVG = 1850;
 const DRAUGHT_X_SVG = 520;
-const ENTRANCE_Y_SVG = 1170;
+const ENTRANCE_Y_SVG = 800;
 
 const CLOTH_ROUND_R = 0.86;
 const CLOTH_ROUND_H = 0.76;
@@ -379,7 +382,7 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
   const roomEnv = new RoomEnvironment();
   const envRT = pmrem.fromScene(roomEnv, 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.2;
+  scene.environmentIntensity = 0.28;
   roomEnv.dispose?.();
 
   const camera = new THREE.PerspectiveCamera(40, Math.max(0.2, container.clientWidth / Math.max(1, container.clientHeight)), 0.1, 240);
@@ -392,7 +395,7 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
   controls.zoomSpeed = 0.85;
   controls.panSpeed = 0.8;
   controls.minDistance = 4;
-  controls.maxDistance = Math.max(64, D * 3.4);
+  controls.maxDistance = Math.max(64, D * 3.4, W*3.5);
   controls.minPolarAngle = 0.12;
   controls.maxPolarAngle = 1.44;
   controls.autoRotate = !reducedMotion;
@@ -458,7 +461,7 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
   scene.add(base);
 
   /* -------------------------------- walls ------------------------------- */
-  const wallMat = makeMat(0x0f2319, { roughness: 0.88, metalness: 0.02 });
+  const wallMat = makeMat(0x805c42, { roughness: 0.75, metalness: 0.02 });
   const goldMat = makeMat(0xc9a25a, { roughness: 0.32, metalness: 0.82 });
   const goldStripe = makeMat(0x9c7c3c, { roughness: 0.4, metalness: 0.7 });
 
@@ -472,6 +475,18 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
     return m;
   };
 
+  // Twin cornices and ivory panelling. Leave the entrance clear.
+  const ivory = makeMat(0xf2daba, {roughness:.62});
+  for (const side of [-1,1]) {
+    const edge=side*(W/2-.045);
+    for (const y of [5.9,6.2,7.1]) box(.16,.07,D,edge,y,0,goldMat);
+    for(let i=0;i<8;i++){
+      const z=D*((i+.5)/8-.5);
+      if(side===-1 && Math.abs(z-entranceZ)<1.95+D/16) continue;
+      box(.045,4.28,D/8-.26,edge,3.39,z,ivory);
+      for(const sign of [-1,1]) box(.06,4.28,.05,edge,3.39,z+sign*(D/16-.13),goldStripe);
+    }
+  }
   // back wall + trim
   box(W + 0.7, WALL_H + 0.3, 0.32, 0, (WALL_H + 0.3) / 2, -D / 2 - 0.16, wallMat);
   box(W + 0.7, 0.13, 0.07, 0, 1.04, -D / 2 + 0.02, goldStripe);
@@ -494,7 +509,7 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
   // pilasters on the warm (right) wall
   for (let i = -2; i <= 2; i++) {
     const z = (i / 2.5) * (D / 2 - 0.9);
-    box(0.52, WALL_H, 0.34, W / 2 - 0.2, WALL_H / 2, z, makeMat(0x13291d, { roughness: 0.8 }));
+    box(0.52, WALL_H, 0.34, W / 2 - 0.2, WALL_H / 2, z, makeMat(0xf1dcbc, { roughness: 0.8 }));
     box(0.58, 0.12, 0.4, W / 2 - 0.2, 4.9, z, goldStripe);
   }
   /* --------------------- arched glasshouse windows ---------------------- */
@@ -985,14 +1000,14 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
         g.textAlign = "center";
         g.textBaseline = "middle";
         const label = t.name.length > 18 ? `${t.name.slice(0, 17)}…` : t.name;
-        g.fillText(label, w / 2, h / 2 + 2);
+        g.fillText(label + " · " + (plan ? (seatsByTable[t.tableId]?.length ?? 0)+"/" : "") + t.capacity, w / 2, h / 2 + 2, w-22);
       }));
       const mat = track(new THREE.SpriteMaterial({
         map: tex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false,
       }));
       const sp = new THREE.Sprite(mat);
       sp.position.set(c.x, 1.72, c.z);
-      sp.scale.set(1.5, 0.375, 1);
+      sp.scale.set(2.2, 0.55, 1);
       sp.renderOrder = 7;
       labelMats.push(mat);
       labelGroup.add(sp);
@@ -1123,6 +1138,17 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
   const ringGeo = track(new THREE.TorusGeometry(1.02, 0.045, 10, 40));
   const ring2Geo = track(new THREE.TorusGeometry(0.56, 0.03, 8, 30));
   const candleSmallGeo = track(new THREE.CylinderGeometry(0.035, 0.04, 0.16, 8));
+  const drops: InstItem[] = [];
+  for(const x of chandelierXs) for(let tier=0;tier<3;tier++) {
+    const radius=1-.31*tier;
+    for(let k=0;k<36;k++){
+      const angle=k*Math.PI/18;
+      drops.push({x:x+radius*Math.cos(angle),z:radius*Math.sin(angle),
+        y:chandelierY-.15-tier*.21,sx:.052,sy:k%2?.16:.26,sz:.052});
+    }
+  }
+  fixtures.add(addMesh(track(new THREE.OctahedronGeometry(1)),
+    track(new THREE.MeshStandardMaterial({color:0xfff1da,metalness:.4,roughness:.12,emissive:0xa87035})),drops,false));
   const chandCandleItems: InstItem[] = [];
   chandelierXs.forEach((x, ci) => {
     for (const [geo, yOff] of [[ringGeo, 0], [ring2Geo, 0.16]] as const) {
@@ -1483,6 +1509,14 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
       const dist = Math.max((W * 0.56) / (halfH * aspect), (D * 0.56) / halfH);
       return { pos: new THREE.Vector3(0, dist, 0.01), tar: new THREE.Vector3(0, 0, 0) };
     }
+    if (name === "balcony") {
+      const target = new THREE.Vector3(0, 0, 0);
+      const distance = Math.max((W*.57)/(halfH*aspect),D*.65/halfH);
+      return {pos:target.clone().addScaledVector(new THREE.Vector3(-.24,.87,.43).normalize(),distance),tar:target};
+    }
+    if (name === "arrival") {
+      return {pos:new THREE.Vector3(-W/2+1.15,1.8,entranceZ),tar:new THREE.Vector3(0,1.35,stageZ)};
+    }
     if (name === "stage") {
       return {
         pos: new THREE.Vector3(0, 3.5, Math.min(D * 0.3, 6.5)),
@@ -1726,7 +1760,40 @@ export function createVenueScene(container: HTMLElement, opts: VenueSceneOptions
     renderer.toneMappingExposure = exposure;
   }
 
+  const waypoints = new THREE.Group();
+  scene.add(waypoints);
+  const ink = track(new THREE.MeshBasicMaterial({color:0x075948,depthTest:false,transparent:true,opacity:.94,toneMapped:false}));
+  const turn = new THREE.Mesh(track(new THREE.RingGeometry(.68,.75,48).rotateX(-Math.PI/2)),ink);
+  turn.renderOrder=10;
+  waypoints.add(turn);
+  waypoints.visible=false;
+  let trail:THREE.InstancedMesh | undefined;
+  const dot = track(new THREE.CircleGeometry(.068,10).rotateX(-Math.PI/2));
+  function route(id:string) {
+    waypoints.visible=false;
+    if(trail){ waypoints.remove(trail); trail.dispose(); trail=undefined; }
+    const target = tables.findIndex(t=>t.tableId===id);
+    if(target<0) return null;
+    const obstacles=tables.map(t=>({...tableCenters[t.tableId],round:t.shape==="round"}));
+    obstacles.push({x:0,z:stageZ,sx:stageW/2,sz:stageD/2,round:false},
+      ...hBaseItems.map(p=>({x:p.x,z:p.z,sx:.34,sz:.34,round:true})));
+    const result=aisle(W,D,entranceZ,obstacles,obstacles[target]);
+    if(!result) return null;
+    trail=instanced(dot,ink,result.points.map(p=>({...p,y:.1})),false);
+    trail.renderOrder=10;
+    waypoints.add(trail);
+    const end=result.points[result.points.length-1];
+    turn.position.set(end.x,.1,end.z);
+    waypoints.visible=true;
+    return result.metres;
+  }
   return {
+    route,
+    zoom(factor) {
+      tween=null;
+      camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);
+      controls.update();
+    },
     setView: (name) => setView(name),
     setSelected(gid) {
       selectedId = gid;

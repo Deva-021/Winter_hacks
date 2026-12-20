@@ -22,6 +22,7 @@ export interface FloorCanvasProps {
   onMove?: (id: string, x: number, y: number) => void;
   plan?: SeatingPlan | null;
   guestNames?: Record<string, string>;
+  onGuestDrop?: (guest:string,table:string)=>void;
   onGuestClick?: (guestId: string) => void;
   highlightGuests?: Set<string>;
   search?: string;
@@ -48,7 +49,7 @@ function initials(name: string): string {
 
 export default function FloorCanvas({
   tables, selected, onSelect, onMove, plan, guestNames,
-  onGuestClick, highlightGuests, search, height = 580,
+  onGuestDrop, onGuestClick, highlightGuests, search, height = 580,
 }: FloorCanvasProps) {
   const [view, setView] = useState({ z: 1, x: 0, y: 0 });
   const viewRef = useRef(view);
@@ -56,6 +57,7 @@ export default function FloorCanvas({
   const [layers, setLayers] = useState<LayerState>({
     zones: true, heat: true, occupancy: true, guests: true,
   });
+  const [dragging,setDragging] = useState<string|null>(null);
   const dragRef = useRef<{ id: string; dx: number; dy: number } | null>(null);
   const panRef = useRef<{
     cx: number; cy: number; vx: number; vy: number; scale: number;
@@ -157,6 +159,7 @@ export default function FloorCanvas({
       }
     };
     const up = () => {
+      setDragging(null);
       panRef.current = null;
       dragRef.current = null;
     };
@@ -415,10 +418,10 @@ export default function FloorCanvas({
               fontFamily="Fraunces, Georgia, serif" letterSpacing="2">STAGE</text>
             <text x="1200" y="82" textAnchor="middle" fontSize="12" fill="#C9A96A"
               fontFamily="Inter, system-ui, sans-serif">mandap · vows · blessings</text>
-            <rect x="62" y="1070" width="88" height="200" rx="12" fill="#1F3D2B" opacity="0.88" />
-            <text x="106" y="1170" textAnchor="middle" fontSize="18" fill="#FBF7EE"
+            <rect x="62" y="700" width="88" height="200" rx="12" fill="#1F3D2B" opacity="0.88" />
+            <text x="106" y="800" textAnchor="middle" fontSize="18" fill="#FBF7EE"
               fontFamily="Fraunces, Georgia, serif"
-              transform="rotate(-90 106 1170)" letterSpacing="2">ENTRANCE</text>
+              transform="rotate(-90 106 800)" letterSpacing="2">ENTRANCE</text>
           </g>
 
           {/* ------------------------------------------------------ tables */}
@@ -439,10 +442,17 @@ export default function FloorCanvas({
             const chairRy = isRound ? h / 2 + 16 : h / 2 + 12;
             const label = shortLabel(t.name);
             return (
-              <g key={t.tableId}
+              <g key={t.tableId} data-table={t.tableId}
+                onMouseUp={()=>{
+                  if(dragging && plan?.assignments[dragging]!==t.tableId) onGuestDrop?.(dragging,t.tableId);
+                  setDragging(null);
+                }}
                 transform={`translate(${t.x} ${t.y})`}
                 onMouseDown={(e) => startDrag(e, t)}
                 style={{ cursor: onMove ? "move" : "pointer" }}>
+                {dragging && <line x1={0} y1={0} x2={cursor.x-t.x} y2={cursor.y-t.y}
+                  visibility={plan?.assignments[dragging]===t.tableId?"visible":"hidden"} pointerEvents="none"
+                  stroke="#985324" strokeWidth={5} strokeDasharray="9 6"/>}
                 {/* chairs */}
                 {Array.from({ length: chairCount }).map((_, i) => {
                   const a = (i / chairCount) * Math.PI * 2 - Math.PI / 2;
@@ -526,9 +536,12 @@ export default function FloorCanvas({
                   const match = !!searchNeedle && name.toLowerCase().includes(searchNeedle);
                   const fill = hot ? "#B4532A" : match ? "#B08D3E" : "#3D6B4C";
                   return (
-                    <g key={gid}
+                    <g key={gid} data-guest={gid} opacity={dragging===gid ? .4:1}
                       onClick={(e) => { e.stopPropagation(); onGuestClick?.(gid); }}
-                      onMouseDown={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => {
+                        e.stopPropagation();
+                        if(e.button===0 && onGuestDrop) setDragging(gid);
+                      }}
                       style={{ cursor: "pointer" }}>
                       {match && (
                         <circle cx={cx} cy={cy} r="22" fill="none" stroke="#B08D3E"

@@ -42,6 +42,9 @@ export default function Procession({children}:{children:React.ReactNode}){
   const scene=useRef<HTMLDivElement>(null);
   const stage=useRef<HTMLElement>(null);
   const audio=useRef<AudioContext|null>(null);
+  const scrub=useRef<HTMLInputElement>(null);
+  const position=useRef<number|null>(null);
+  const palace=useRef<HTMLDivElement>(null);
   const first=useRef(true);
   function finish(){
     setMode("home");
@@ -50,6 +53,7 @@ export default function Procession({children}:{children:React.ReactNode}){
   function play(){
     if(matchMedia("(prefers-reduced-motion: reduce)").matches){finish();return;}
     if(sound) startSound();
+    position.current=null;
     setChapter(0);setMode("film");
   }
   function startSound(){
@@ -73,20 +77,24 @@ export default function Procession({children}:{children:React.ReactNode}){
       if(!closed && scene.current)world=buildProcession(scene.current);
     }).catch(()=>{}); // The painted hall and CSS timeline also work without WebGL.
     function tick(now:number){
-      const t=Math.min(1,(now-start)/duration);
+      const t=position.current ?? Math.min(1,(now-start)/duration);
+      if(scrub.current) scrub.current.value=String(Math.round(t*1000));
+      palace.current?.style.setProperty("--entrance-zoom",String(1+t*.7));
       setChapter(Math.min(2,Math.floor(3*t)));
       world?.draw(t);
       if(t>=1) finish(); else frame=requestAnimationFrame(tick);
     }
     frame=requestAnimationFrame(tick);
-    const timer=window.setTimeout(finish,duration+50);
-    return ()=>{closed=true;window.clearTimeout(timer);cancelAnimationFrame(frame);world?.dispose();
+    return ()=>{closed=true;cancelAnimationFrame(frame);world?.dispose();
       void audio.current?.close();audio.current=null;};
   },[mode]);
   if(mode==="home")return <>{children}<button className="process-replay" onClick={()=>setMode("invite")}><RotateCcw size={15}/> Replay entrance</button></>;
   const running=mode==="film";
-  return <main className={"process "+mode} ref={stage} onKeyDown={e=>{if(e.key==="Escape")finish();}}>
-    <div className="process-palace" aria-hidden="true"/>
+  return <main className={"process "+mode} ref={stage} onWheel={e=>{if(running && e.deltaY){
+    const current=position.current ?? Number(scrub.current?.value ?? 0)/1000;
+    position.current=Math.max(0,Math.min(.99,current+Math.sign(e.deltaY)*.025));
+  }}} onKeyDown={e=>{if(e.key==="Escape")finish();}}>
+    <div ref={palace} className="process-palace" aria-hidden="true"/>
     <div className="process-model" ref={scene} aria-hidden="true"/>
     <div className="process-veil"/>
     <div className="process-flurry" aria-hidden="true">{Array.from({length:38},(_,i)=>
@@ -106,7 +114,7 @@ export default function Procession({children}:{children:React.ReactNode}){
         else if(running)startSound();
         setSound(!sound);
       }}>{sound?<Volume2 size={17}/>:<VolumeX size={17}/>} Sound {sound?"on":"off"}</button>
-      {running?<div className="process-track"><div/></div>:<span>Gulmarg &nbsp; / &nbsp; 12 sec</span>}
+      {running?<div className="process-timeline"><input ref={scrub} type="range" aria-label="Explore the wedding entrance" min={0} max={1000} defaultValue={0} onChange={e=>{position.current=Number(e.target.value)/1000;}}/><button onClick={finish}>Open reception <ArrowRight size={15}/></button></div>:<span>Gulmarg &nbsp; / &nbsp; 12 sec</span>}
     </footer>
   </main>
 }

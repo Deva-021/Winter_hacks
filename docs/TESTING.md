@@ -5,8 +5,8 @@
 | Suite | Command | What it proves |
 |---|---|---|
 | Solver unit + scenario (22) | `python3 -m pytest backend/tests/test_solver.py -q` | every hard constraint, soft preferences, stability, explanations, independent validator |
-| API integration / E2E (8) | `python3 -m pytest backend/tests/test_api_integration.py -q` | the full product flow through the real router + local workflow runner, incl. a 1000-guest seed→solve run |
-| Frontend units (22) | `cd frontend && npm test` | CSV import/dedupe/formula-injection |
+| API integration / E2E | `python3 -m pytest backend/tests/test_api_integration.py -q` | the full product flow through the real router + local workflow runner, incl. a 1000-guest seed→solve run |
+| Frontend units (24) | `cd frontend && npm test` | CSV, seating summaries, thermal counts, 3D geometry and aisle detours |
 | Frontend build | `cd frontend && npm run build` | strict types + production build |
 | Benchmarks | `python3 scripts/benchmark_solver.py` | measured 100–1000 guest runtimes |
 

@@ -1,0 +1,26 @@
+[
+  {
+    "animationCallbacksPerSecond": 91,
+    "jsHeapMB": 80,
+    "guests": 100,
+    "pageToSceneSec": 9.87
+  },
+  {
+    "animationCallbacksPerSecond": 92,
+    "jsHeapMB": 108,
+    "guests": 400,
+    "pageToSceneSec": 5.92
+  },
+  {
+    "animationCallbacksPerSecond": 62.2,
+    "jsHeapMB": 130,
+    "guests": 1000,
+    "pageToSceneSec": 4.2
+  },
+  {
+    "animationCallbacksPerSecond": 72.4,
+    "jsHeapMB": 187,
+    "guests": 2500,
+    "pageToSceneSec": 4.93
+  }
+]

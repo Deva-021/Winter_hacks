@@ -6,9 +6,9 @@
 
 1. Select **Enter the wedding**. Sound is optional. Skip the 12-second entrance with Escape or **Skip intro**. Use **Replay entrance** on a repeat visit.
 2. Choose **Winter demos** and **Sign in**. The hosted sign-in page offers **Sign up** for a new planner. Use an email address you can verify. This is a wedding planner account. AWS Console access is unnecessary.
-3. Pick **Gulmarg palace** to create a separate, fictional 400-guest wedding. If a wedding is already open, expand **Create a separate winter demo**. Wait for **Review plan v1**. The dashboard polls for the finished job.
+3. Pick **Gulmarg palace** to create a separate, fictional 400-guest wedding. If a wedding is already open, expand **Create a separate winter demo**. Wait for **Review seating plan**. The dashboard polls for the finished job.
 4. Select **Thermal**. The three orange tables are warm. Blue marks the draught. Check available space for a party of three, then require wheelchair access. Inspect the matching tables. Click a guest for their assignment. Search Rajesh Malhotra and Suresh Malhotra to compare their tables.
-5. Open **Review plan v1** and approve. From **Guests**, open the Chopra household invitation with one confirmed member and three awaiting replies. Confirm all four. Keep invitation URLs private.
+5. Open **Review seating plan** and approve. From **Share RSVP link**, copy and open the Chopra household invitation with one confirmed member and three awaiting replies. Confirm all four. Keep invitation URLs private.
 6. Use **Create plan** to run another optimisation. Compare version 2 with the approved version. In the AWS run, three people joined and nobody changed tables. Review the draft before approving. Downloads prefer the approved version, so approve the new version before exporting the final guest list.
 7. Return to **Command center** and create **Srinagar glasshouse**. Compare how many elders can use warm seats when 13 tables are heated. The wedding selector switches between the two saved events.
 

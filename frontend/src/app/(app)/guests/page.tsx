@@ -8,11 +8,12 @@ import { api, ApiError } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { useApp } from "@/lib/store";
 import { csvTemplate, parseGuestCsv } from "@/lib/csv";
-import type { Guest, Household, RsvpStatus } from "@/lib/types";
+import type { Guest, RsvpStatus } from "@/lib/types";
 import {
   Badge, Card, EmptyState, ErrorNote, Modal, SectionTitle, Spinner, Toast,
 } from "@/components/ui";
 import { STATUS_COLORS } from "@/lib/format";
+import Invitations from "@/components/Invitations";
 import { DotMatrixBar } from "@/components/charts";
 
 const AGE_LABEL: Record<string, string> = {
@@ -149,11 +150,6 @@ export default function GuestsPage() {
           a.name.localeCompare(b.name));
     return out;
   }, [guests, q, status, sort]);
-
-  const { data: hh } = useApi<{ households: Household[] }>(
-    async () => (showHouseholds && wid
-      ? api.get(`/api/v1/weddings/${wid}/households`) : null),
-    [showHouseholds, wid]);
 
   async function saveGuest(g: Record<string, unknown>, expectedVersion?: number) {
     setBusy(true);
@@ -408,31 +404,7 @@ export default function GuestsPage() {
         </div>
       </Modal>
 
-      {/* -------- households -------- */}
-      <Modal open={showHouseholds} onClose={() => setShowHouseholds(false)}
-        title="Households & invite links" wide>
-        <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-          {(hh?.households || []).map((h) => (
-            <div key={h.householdId} className="border border-champagne/60 rounded-xl p-3">
-              <div className="flex items-center justify-between">
-                <div className="font-medium text-sm">{h.name}</div>
-                <span className="text-xs font-mono bg-sand px-2 py-0.5 rounded">
-                  {h.inviteCode}
-                </span>
-              </div>
-              <div className="text-xs text-warmgrey mt-1">
-                {h.members.map((m) => m.name).join(" · ")}
-              </div>
-            </div>
-          ))}
-          {!hh?.households?.length && (
-            <div className="text-sm text-warmgrey text-center py-6">
-              No households yet — they are created with your first guests.
-            </div>
-          )}
-        </div>
-      </Modal>
-
+      {showHouseholds && wedding && <Invitations key={wid} wedding={wedding} close={()=>setShowHouseholds(false)}/>}
       {toast && <Toast message={toast.m} kind={toast.k} onDone={() => setToast(null)} />}
     </div>
   );

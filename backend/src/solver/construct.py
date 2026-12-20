@@ -93,26 +93,44 @@ def repair(problem, tracker, pool):
 
 
 def _try_evict(problem, tracker, unit, tid) -> bool:
-    """Free (unit.size - free) seats at tid by relocating one of its units."""
+    """Free (unit.size - free) seats at tid by relocating up to two of its units."""
     need = unit.size - tracker.free[tid]
     if need <= 0:
         return True
     occupants = sorted(tracker.table_units[tid], key=lambda uid: (
         sum(bool(g.prev_table) for g in problem.units[uid].guests),
         problem.units[uid].size, uid))
-    for v_id in occupants:
-        v = problem.units[v_id]
-        if v.locked_table or v.size < need:
-            continue
-        for t2_id, t2 in problem.tables.items():
-            if t2_id == tid:
+    # Bound work per target table, even if a venue models a very large table.
+    attempts_left = 512
+
+    def relocate(start: int, moves_left: int) -> bool:
+        nonlocal attempts_left
+        if tracker.free[tid] >= unit.size:
+            return True
+        if not moves_left:
+            return False
+        for index in range(start, len(occupants)):
+            guest_unit = problem.units[occupants[index]]
+            if guest_unit.locked_table:
                 continue
-            if problem.hard_feasible(v, t2, tracker.free[t2_id],
-                                     tracker.table_units[t2_id]):
-                tracker.remove(v)
-                tracker.place(v, t2_id)
-                if tracker.free[tid] >= unit.size:
+            if moves_left == 1 and guest_unit.size < unit.size - tracker.free[tid]:
+                continue
+            for destination, table in problem.tables.items():
+                if destination == tid:
+                    continue
+                if attempts_left == 0:
+                    return False
+                attempts_left -= 1
+                if not problem.hard_feasible(guest_unit, table, tracker.free[destination],
+                                             tracker.table_units[destination]):
+                    continue
+                tracker.remove(guest_unit)
+                tracker.place(guest_unit, destination)
+                # Keep the existing single-move path ahead of the larger repair.
+                if relocate(index + 1, moves_left - 1):
                     return True
-                tracker.remove(v)
-                tracker.place(v, tid)  # revert
-    return False
+                tracker.remove(guest_unit)
+                tracker.place(guest_unit, tid)
+        return False
+
+    return relocate(0, 1) or relocate(0, 2)

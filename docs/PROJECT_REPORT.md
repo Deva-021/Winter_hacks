@@ -10,6 +10,12 @@ WarmSeatAI assigns guests to **tables**. The 3D scene places chairs around each 
 
 ![Kashmir invitation](screenshots/gulmarg-entrance.jpg)
 
+## Latest release
+
+Start an independent wedding from the dashboard and switch events on desktop or mobile. Search households before copying a private RSVP link or opening an email draft. A family can decline together, update wheelchair needs or add a plus-one after approval. Manual moves on the floor map use the existing validation and draft API. The hall adds occupancy labels, zoom, reset, full screen and an estimated route from the entrance.
+
+[Algorithm comparisons](ALGORITHMS.md) · [Venue review and limits](VENUE_REVIEW.md) · [Short submission](SUBMISSION.md)
+
 ## What changed
 
 - **An entrance for first visits.** Select Enter the wedding for a 12-second journey through four flower-covered arches to the mandap. The camera moves through 3D geometry. Instanced petals, brass, candles and a Blender stage sit against an original generated winter palace backdrop. Sound is opt-in. Skip intro, Escape, replay, reduced motion and a fallback without WebGL keep the planner reachable. Direct invitations and sign-in links bypass the film.
@@ -48,3 +54,14 @@ The live AWS test used Gulmarg. The first draft assigned **400 guests**, with ze
 ## Creative references
 
 The supplied wedding photographs informed the brass, flowers, evening mountain light and stage. The supplied `refer.mp4` and [Kage](https://mengto.github.io/kage/) informed the title reveal and movement through a gateway. The site uses its own generated Kashmir artwork, Web Audio chimes and Three.js camera path. The existing Blender asset comes from `scripts/build_venue_asset.py`. The entrance renders in the browser. It does not require a downloaded movie or a Blender installation.
+
+
+## Entrance and seating repair update
+
+The existing Blender mandap asset is rendered with Three.js. A curved camera path passes through the floral arches. The entrance plays automatically after Enter the wedding and can be explored with scroll or the keyboard-accessible timeline. Open reception finishes the tour. The planner has additional Balcony and Guest arrival views and an updated sign-in backdrop.
+
+The seating repair tries a single relocation first, then a bounded search of two relocations. A failed branch restores both assignments and scoring state. The independent validator still checks the completed plan. A regression fixture requires two occupants to move before a wheelchair guest and their companion can share the accessible table.
+
+The attached improvement notes also propose adaptive large-neighbourhood search, exact subproblem objectives and benchmarks beyond 1,000 guests. Those remain research and testing work. Thermal zones still come from the planner. The separate Cognito flow keeps its existing email configuration.
+
+Local verification for this update includes 37 backend tests, 24 frontend tests, CDK synthesis, CloudFormation lint and a successful Next.js production build. The entrance timeline also passed a keyboard check in Chromium. See [release evidence](AWS_RELEASE.md) for Amplify job 6 and the AWS scenario.

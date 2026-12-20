@@ -76,7 +76,7 @@ export default function PlanPage() {
 
   async function approve() {
     if (!plan || !wid) return;
-    if (!confirm(`Approve plan v${plan.version}? It becomes the anchoring plan for future runs.`)) return;
+    if (!confirm(`Approve this seating plan? It becomes the anchoring plan for future runs.`)) return;
     setBusy(true);
     try {
       await api.post(`/api/v1/weddings/${wid}/plans/${plan.version}/approve`);
@@ -89,12 +89,12 @@ export default function PlanPage() {
     }
   }
 
-  async function moveGuestTo(tableId: string) {
-    if (!plan || !selectedGuest || !manualTarget || !wid) return;
+  async function moveGuestTo(tableId: string, guestId=manualTarget) {
+    if (!plan || !manualMode || busy || !guestId || !wid || plan.assignments[guestId]===tableId) return;
     setBusy(true);
     try {
       const assignments = { ...plan.assignments };
-      assignments[manualTarget] = tableId;
+      assignments[guestId] = tableId;
       const res = await api.patch<SeatingPlan>(
         `/api/v1/weddings/${wid}/plans/${plan.version}/assignments`,
         { assignments });
@@ -128,7 +128,7 @@ export default function PlanPage() {
   return (
     <div>
       <SectionTitle
-        title={`Seating plan v${plan.version}`}
+        title="Seating plan"
         subtitle={`${plan.summary?.seated ?? Object.keys(plan.assignments).length} guests seated · ${
           plan.origin === "manual-edit" ? "manual edit" : "optimizer"} · score ${plan.score?.total ?? "—"}`}
         right={
@@ -150,7 +150,7 @@ export default function PlanPage() {
       {plan.comparison && plan.comparison.previousVersion ? (
         <Card className="p-4 mb-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
           <div>
-            <div className="text-xs uppercase tracking-wide text-warmgrey">Stability vs v{plan.comparison.previousVersion}</div>
+            <div className="text-xs uppercase tracking-wide text-warmgrey">Compared with plan {plan.comparison.previousVersion}</div>
             <div className="font-display text-2xl mt-0.5">
               <span className="text-forest">{plan.comparison.kept}</span>
               <span className="text-warmgrey text-lg"> kept · </span>
@@ -182,7 +182,7 @@ export default function PlanPage() {
       ) : null}
 
       <div className="grid xl:grid-cols-[1fr_320px] gap-4">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <div className="relative flex-1 min-w-[180px] max-w-xs">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-warmgrey" />
@@ -257,6 +257,7 @@ export default function PlanPage() {
               guestNames={guestName}
               selected={selectedTable}
               onSelect={(id) => openTable(id)}
+              onGuestDrop={manualMode && !busy ? (gid,tid)=>void moveGuestTo(tid,gid) : undefined}
               highlightGuests={movedSet}
               search={search}
               onGuestClick={openGuest}
@@ -386,7 +387,7 @@ export default function PlanPage() {
             </div>
             <p className="text-xs text-warmgrey">
               {manualMode
-                ? "Click a guest, then pick their new table. Invalid moves (capacity, separation, accessibility, locks) are rejected server-side with the reason."
+                ? "Drag a guest onto a table on the floor map, or click a guest and pick a new table. Invalid moves (capacity, separation, accessibility, locks) are rejected server-side with the reason."
                 : "Turn on to move guests between tables by hand. Every edit is validated against all hard constraints and saved as a new draft version."}
             </p>
             <div className="mt-3 flex items-center gap-2 text-xs text-warmgrey">

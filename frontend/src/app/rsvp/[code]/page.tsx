@@ -67,8 +67,8 @@ export default function RsvpPage() {
           plusOnes,
           accessibility: Object.fromEntries(
             Object.entries(accessibility)
-              .filter(([gid, v]) => v && attending[gid])
-              .map(([gid]) => [gid, "wheelchair"])),
+              .filter(([gid]) => attending[gid])
+              .map(([gid, needed]) => [gid, needed])),
           idempotencyKey: idemKey,
         }),
       });
@@ -174,7 +174,7 @@ export default function RsvpPage() {
                   {attending[m.guestId] && (
                     <label className="flex items-center gap-1.5 text-xs text-warmgrey cursor-pointer mr-2"
                       title="Check if this guest needs wheelchair-accessible seating">
-                      <input type="checkbox" className="accent-gold w-4 h-4"
+                      <input aria-label={`Wheelchair access for ${m.name}`} type="checkbox" className="accent-gold w-4 h-4"
                         checked={!!accessibility[m.guestId]}
                         onChange={(e) => setAccessibility((p) => ({
                           ...p, [m.guestId]: e.target.checked }))} />
@@ -208,7 +208,7 @@ export default function RsvpPage() {
             <div>
               <div className="font-medium text-sm">Bringing extra guests?</div>
               <div className="text-xs text-warmgrey mt-0.5">
-                Plus-ones will be seated with your family (max 6)
+                Add up to 6 new guests. Seating depends on availability.
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -223,9 +223,9 @@ export default function RsvpPage() {
 
         <button
           className="btn-primary w-full justify-center mt-6 !py-3 text-base"
-          disabled={busy || attendingCount + plusOnes === 0}
+          disabled={busy || info.members.length === 0 || (!attendingCount && plusOnes > 0)}
           onClick={submit}>
-          {busy ? "Sending…" : `Send RSVP · ${attendingCount + plusOnes} attending`}
+          {busy ? "Sending…" : attendingCount === 0 ? (plusOnes ? "Select a guest to bring a plus-one" : "Decline for everyone") : `Send RSVP · ${attendingCount + plusOnes} attending`}
         </button>
         <p className="text-center text-xs text-warmgrey mt-3">
           You can update your reply by reopening this link.

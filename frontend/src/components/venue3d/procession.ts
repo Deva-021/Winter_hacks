@@ -129,11 +129,20 @@ export function buildProcession(host:HTMLDivElement){
     });
     scene.add(arch);
   },undefined,()=>{ /* The procedural canopy is independent of the stage model. */ });
+  const dolly = new T.CatmullRomCurve3([
+    new T.Vector3(-.38, 1.72, 9),
+    new T.Vector3(.28, 1.58, 4.25),
+    new T.Vector3(.18, 1.64, -1.9),
+    new T.Vector3(-.24, 1.88, -6),
+    new T.Vector3(0, 2.04, -9.4),
+  ]);
+  const eye = new T.Vector3();
   return {
     draw(t:number){
       const u=t*t*(3-2*t);
-      camera.position.set(.32*Math.sin(u*2*Math.PI),1.46+.28*Math.sin(u*Math.PI),9-17*u);
-      camera.lookAt(0,1.92+.48*Math.sin(u*Math.PI),-15);
+      dolly.getPointAt(u,eye);
+      camera.position.copy(eye);
+      camera.lookAt(-.20*Math.sin(u*Math.PI),2.05+.52*Math.sin(u*Math.PI),-15);
       lights.material.opacity=.85+.12*Math.sin(t*68);
       renderer.domElement.style.opacity=String(Math.min(1,t*6,(1-t)*9));
       renderer.render(scene,camera);
