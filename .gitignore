@@ -1,0 +1,28 @@
+# dependencies / builds
+node_modules/
+.next/
+out/
+dist/
+
+# env & secrets — NEVER commit real values
+.env
+.env.local
+.env*.local
+
+# local backend state
+backend/.local/
+*.pyc
+__pycache__/
+.aws-sam/
+samconfig.toml
+
+# misc
+.DS_Store
+*.log
+coverage/
+cdk.out/
+.pytest_cache/
+*.tsbuildinfo
+
+.venv/
+.next-preview/

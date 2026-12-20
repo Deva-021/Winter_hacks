@@ -1,0 +1,8 @@
+{
+  "name": "warmseat-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "synth": "cdk synth", "deploy": "cdk deploy" },
+  "dependencies": { "aws-cdk-lib": "^2.200.0", "constructs": "^10.4.0", "yaml": "^2.7.0" },
+  "devDependencies": { "aws-cdk": "^2.1000.0" }
+}

@@ -1,0 +1,390 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  WarmSeatAI — Shaadi Seating Solver. AWS-native wedding seating
+  optimization: Cognito identity, API Gateway + Lambda API, Step Functions
+  optimization workflow, DynamoDB single-table data, S3 exports,
+  EventBridge RSVP events, CloudWatch + X-Ray observability.
+
+Parameters:
+  BriefingModelId:
+    Type: String
+    Default: ""
+    Description: Optional regional Bedrock foundation model ID supporting Converse
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, production]
+  AllowedOrigin:
+    Type: String
+    Default: "'*'"
+    Description: CORS origin for the deployed frontend (quote it), e.g. 'https://main.d123.amplifyapp.com'
+  AllowedCallbackUrls:
+    Type: String
+    Default: "http://localhost:3000/auth/callback,https://main.d123.amplifyapp.com/auth/callback"
+    Description: Comma-separated Cognito hosted-UI callback URLs. Update after your Amplify domain is known (see docs/AWS_DEPLOYMENT.md).
+  AllowedLogoutUrls:
+    Type: String
+    Default: "http://localhost:3000,https://main.d123.amplifyapp.com"
+    Description: URLs Cognito may redirect to after sign-out.
+  LogRetentionDays:
+    Type: Number
+    Default: 30
+
+Globals:
+  Function:
+    Runtime: python3.12
+    CodeUri: ../backend/src
+    Tracing: Active
+    Architectures: [x86_64]
+    Tags:
+      Project: ShaadiSeatingSolver
+      Environment: !Ref Environment
+      ManagedBy: InfrastructureAsCode
+
+Conditions:
+  EnableBriefing: !Not [!Equals [!Ref BriefingModelId, ""]]
+
+Resources:
+  # ------------------------------------------------------------- identity
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub warmseat-${Environment}
+      AliasAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+      UserPoolTags:
+        Project: ShaadiSeatingSolver
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: warmseat-web
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false            # public client, PKCE flow
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs: !Split [",", !Ref AllowedCallbackUrls]
+      LogoutURLs: !Split [",", !Ref AllowedLogoutUrls]
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      AllowedOAuthFlowsUserPoolClient: true
+      AccessTokenValidity: 1           # hours
+      IdTokenValidity: 1
+      RefreshTokenValidity: 30        # days
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub warmseat-${AWS::AccountId}-${Environment}
+      UserPoolId: !Ref UserPool
+
+  # ------------------------------------------------------------ database
+  WarmSeatTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub warmseat-${Environment}
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: ShaadiSeatingSolver }
+
+  # ------------------------------------------------------------- storage
+  ExportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub warmseat-exports-${AWS::AccountId}-${Environment}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireWorkflowSnapshots
+            Prefix: workflow/
+            Status: Enabled
+            ExpirationInDays: 2
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      Tags:
+        - { Key: Project, Value: ShaadiSeatingSolver }
+
+  # ------------------------------------------------------------ events
+  EventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: !Sub warmseat-${Environment}
+
+  RsvpRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub warmseat-rsvp-${Environment}
+      EventBusName: !Ref EventBus
+      EventPattern:
+        source: [warmseat.app]
+        detail-type: [rsvp.received]
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt RsvpNotifierLambda.Arn
+          Id: rsvp-notifier
+          RetryPolicy:
+            MaximumRetryAttempts: 2
+            MaximumEventAgeInSeconds: 300
+
+  RsvpRulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref RsvpNotifierLambda
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt RsvpRule.Arn
+
+  # ------------------------------------------------------------ APIs
+  PrivateApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Tags: { Project: ShaadiSeatingSolver }
+      Cors:
+        AllowMethods: "'GET,POST,PATCH,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization,Idempotency-Key'"
+        AllowOrigin: !Ref AllowedOrigin
+      Auth:
+        AddDefaultAuthorizerToCorsPreflight: false
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !GetAtt UserPool.Arn
+
+  PublicApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      Tags: { Project: ShaadiSeatingSolver }
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,Idempotency-Key'"
+        AllowOrigin: !Ref AllowedOrigin
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingRateLimit: 5     # public RSVP endpoints are throttled
+          ThrottlingBurstLimit: 10
+
+  ApiLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub warmseat-api-${Environment}
+      Handler: api_handler.lambda_handler
+      Description: Private API (Cognito) — weddings, guests, tables, plans, jobs
+      Timeout: 30
+      MemorySize: 512
+      Environment:
+        Variables:
+          WARMSEAT_TABLE_NAME: !Ref WarmSeatTable
+          BRIEFING_MODEL_ID: !Ref BriefingModelId
+          STATE_MACHINE_ARN: !Ref OptimizationStateMachine
+          EXPORTS_BUCKET_NAME: !Ref ExportsBucket
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref WarmSeatTable }
+        - !If
+          - EnableBriefing
+          - Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${BriefingModelId}'
+          - !Ref AWS::NoValue
+        - StepFunctionsExecutionPolicy: { StateMachineName: !Sub 'warmseat-optimize-${Environment}' }
+        - S3CrudPolicy: { BucketName: !Ref ExportsBucket }
+        - Statement:
+            - Effect: Allow
+              Action: events:PutEvents
+              Resource: !GetAtt EventBus.Arn
+      Events:
+        Weddings:
+          Type: Api
+          Properties: { RestApiId: !Ref PrivateApi, Path: /api/v1/weddings, Method: ANY }
+        WeddingById:
+          Type: Api
+          Properties: { RestApiId: !Ref PrivateApi, Path: '/api/v1/weddings/{weddingId}', Method: ANY }
+        WeddingSub:
+          Type: Api
+          Properties: { RestApiId: !Ref PrivateApi, Path: '/api/v1/weddings/{weddingId}/{proxy+}', Method: ANY }
+
+  RsvpLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub warmseat-rsvp-${Environment}
+      Handler: rsvp_handler.lambda_handler
+      Description: Public RSVP API (invite-code protected, throttled)
+      Timeout: 15
+      MemorySize: 256
+      Environment:
+        Variables:
+          WARMSEAT_TABLE_NAME: !Ref WarmSeatTable
+          EVENT_BUS_NAME: !Ref EventBus
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref WarmSeatTable }
+        - Statement:
+            - Effect: Allow
+              Action: events:PutEvents
+              Resource: !GetAtt EventBus.Arn
+      Events:
+        Rsvp:
+          Type: Api
+          Properties: { RestApiId: !Ref PublicApi, Path: '/api/v1/public/rsvp/{code}', Method: ANY }
+
+  WorkflowLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub warmseat-workflow-${Environment}
+      Handler: workflow_handler.lambda_handler
+      Description: Step Functions worker — the same steps the local runner uses
+      Timeout: 150
+      MemorySize: 1024
+      Environment:
+        Variables:
+          WARMSEAT_TABLE_NAME: !Ref WarmSeatTable
+          WORKFLOW_BUCKET: !Ref ExportsBucket
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub '${ExportsBucket.Arn}/workflow/*'
+        - DynamoDBCrudPolicy: { TableName: !Ref WarmSeatTable }
+
+  RsvpNotifierLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub warmseat-notifier-${Environment}
+      Handler: notifier_handler.lambda_handler
+      Description: EventBridge target — RSVP events to activity feed
+      Timeout: 15
+      MemorySize: 256
+      Environment:
+        Variables:
+          WARMSEAT_TABLE_NAME: !Ref WarmSeatTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref WarmSeatTable }
+
+  # ------------------------------------------------------ Step Functions
+  OptimizationStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub warmseat-optimize-${Environment}
+      DefinitionUri: ../backend/statemachine/optimization.asl.json
+      DefinitionSubstitutions:
+        WorkflowLambdaArn: !GetAtt WorkflowLambda.Arn
+      Tracing:
+        Enabled: true
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref WorkflowLambda
+      Tags:
+        Project: ShaadiSeatingSolver
+
+  # ------------------------------------------------------- observability
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ApiLambda}
+      RetentionInDays: !Ref LogRetentionDays
+
+  RsvpLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${RsvpLambda}
+      RetentionInDays: !Ref LogRetentionDays
+
+  WorkflowLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${WorkflowLambda}
+      RetentionInDays: !Ref LogRetentionDays
+
+  NotifierLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${RsvpNotifierLambda}
+      RetentionInDays: !Ref LogRetentionDays
+
+  ApiErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub warmseat-api-errors-${Environment}
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - { Name: FunctionName, Value: !Ref ApiLambda }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 2
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  WorkflowFailureAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub warmseat-sfn-failures-${Environment}
+      Namespace: AWS/States
+      MetricName: ExecutionsFailed
+      Dimensions:
+        - { Name: StateMachineArn, Value: !Ref OptimizationStateMachine }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  PrivateApiBase:
+    Description: Base URL of the authenticated API (set as NEXT_PUBLIC_API_BASE)
+    Value: !Sub https://${PrivateApi}.execute-api.${AWS::Region}.amazonaws.com/prod
+  PublicApiBase:
+    Description: Base URL of the public RSVP API (NEXT_PUBLIC_PUBLIC_API_BASE)
+    Value: !Sub https://${PublicApi}.execute-api.${AWS::Region}.amazonaws.com/prod
+  CognitoDomain:
+    Description: Hosted UI domain (NEXT_PUBLIC_COGNITO_DOMAIN)
+    Value: !Sub https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com
+  CognitoUserPoolId:
+    Value: !Ref UserPool
+  CognitoClientId:
+    Description: App client id (NEXT_PUBLIC_COGNITO_CLIENT_ID)
+    Value: !Ref UserPoolClient
+  TableName:
+    Value: !Ref WarmSeatTable
+  ExportsBucketName:
+    Value: !Ref ExportsBucket
+  StateMachineArn:
+    Value: !Ref OptimizationStateMachine
+  EventBusName:
+    Value: !Ref EventBus

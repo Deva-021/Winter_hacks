@@ -1,0 +1,56 @@
+# Deploy the tested revision after an environment reviewer approves the release.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        required: true
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: warmseat-release-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      STAGE: ${{ inputs.environment }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ORIGIN: ${{ vars.FRONTEND_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements-solver.txt pytest && pytest backend/tests -q
+      - working-directory: frontend
+        run: npm ci && npm test && npm run build
+      - working-directory: infrastructure/cdk
+        run: npm ci && npm run synth -- --quiet
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - working-directory: infrastructure/cdk
+        run: |
+          test -n "$ORIGIN"
+          npm run deploy -- --require-approval never --parameters "Environment=$STAGE" --parameters "AllowedOrigin='$ORIGIN'" --parameters "AllowedCallbackUrls=$ORIGIN/auth/callback" --parameters "AllowedLogoutUrls=$ORIGIN"
+        env:
+          STACK_NAME: warmseat-${{ inputs.environment }}
+      - name: Verify backend through Cognito and API Gateway
+        env:
+          EMAIL: ${{ secrets.SMOKE_USER_EMAIL }}
+          WARMSEAT_SMOKE_PASSWORD: ${{ secrets.SMOKE_USER_PASSWORD }}
+        run: python scripts/smoke_test_aws.py --stack "warmseat-$STAGE" --email "$EMAIL"
+      - name: Build and verify the connected Amplify branch
+        env:
+          APP_ID: ${{ vars.AMPLIFY_APP_ID }}
+          BRANCH: ${{ vars.AMPLIFY_BRANCH }}
+        run: python scripts/release_hosting.py

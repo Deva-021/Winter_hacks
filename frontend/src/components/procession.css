@@ -1,0 +1,37 @@
+.process{min-height:100svh;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:#120c0a;color:#fff5de;font-family:Inter,system-ui,sans-serif;padding:clamp(20px,3.3vw,54px) 5vw}
+.process-palace,.process-model,.process-veil,.process-flurry{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.process-palace{background:url('/kashmir.webp') center center/cover no-repeat}
+.process-veil{background:linear-gradient(#13080694,transparent 25%,transparent 66%,#100708c9),radial-gradient(ellipse 46% 65% at center,#150705bc,#1b0b0873 65%,#13080212)}
+.process header,.process footer,.process button,.process header span,.process-rule,.process-replay{display:flex;align-items:center}
+.process header,.process footer{justify-content:space-between}
+.process header span{font:normal clamp(20px,2vw,28px) Georgia,serif;gap:10px;text-shadow:0 2px 10px #000}
+.process header svg:first-child{color:#f7d397;width:39px}
+.process button,.process footer,.process-replay{gap:10px;font-size:13px;font-weight:500}
+.process footer span,.process-rule{text-transform:uppercase;font-size:11px;letter-spacing:.23em}
+.process .process-skip,.process-replay{border:1px solid #f6dab380;border-radius:99px;padding:10px 18px;background:#160d096e;backdrop-filter:blur(12px)}
+.process button:focus-visible,.process-replay:focus-visible{outline:3px solid white;outline-offset:5px}
+.process section{text-align:center;margin:auto;padding:36px 0;animation:process-arrive 1s ease-out}
+.process-rule{justify-content:center;gap:16px;color:#ffe0ac;text-shadow:0 2px 6px #180904}
+.process-rule:before,.process-rule:after{content:'';height:1px;width:clamp(18px,5vw,86px);background:linear-gradient(90deg,transparent,#e6bd83)}
+.process-rule:after{transform:rotate(180deg)}
+.process h1,.process h2{color:inherit;font:400 clamp(90px,min(15vw,22vh),232px)/.99 Georgia,serif;letter-spacing:-.055em;margin:12px 0 0;text-shadow:0 5px 40px #1d0d05}
+.process em{display:block;font:italic 400 .41em/1.19 Georgia,serif;letter-spacing:-.04em;color:#ffdeb0}
+.process .process-enter{margin:clamp(28px,6vh,64px) auto 0;padding:17px 27px;border-radius:40px;color:#36200f;background:linear-gradient(105deg,#ffecc3,#edc88b);box-shadow:0 5px 34px #3c160571,inset 0 0 0 1px #fff3d7;font-size:15px;gap:20px;transition:transform .25s}
+.process button:hover,.process-replay:hover{filter:brightness(1.15);transform:translateY(-2px)}
+.process-replay{position:absolute;right:5vw;top:96px;color:#fff5e4;z-index:1}
+.process .film-caption{margin:auto auto 0;padding:30px 0 4vh;animation:process-caption 4s both}
+.process h2{font-size:clamp(42px,5vw,86px)}
+.process.film .process-veil{background:linear-gradient(#160e086e,transparent 25%,transparent 60%,#0f0808bd)}
+.process.film .process-palace{animation:process-dolly 12s cubic-bezier(.36,.05,.45,1) both}
+.process-track{width:min(35vw,360px);height:2px;background:#ffffff45}
+.process-track div{height:100%;background:#f6d29a;transform-origin:left;animation:process-progress 12s linear both}
+.process-model canvas{display:block;width:100%;height:100%}
+.process-flurry i{position:absolute;top:-10%;height:3px;width:3px;border-radius:50%;background:#ffd292;box-shadow:0 0 7px #ffb241;animation:process-fall 10s linear infinite}
+.process-flurry i:nth-child(4n){width:10px;height:16px;background:linear-gradient(55deg,#651126,#f16451);border-radius:90% 12% 65% 30%;box-shadow:none}
+@keyframes process-arrive{from{opacity:0;transform:translateY(12px)}}
+@keyframes process-fall{0%{transform:translate3d(0,0,0)}45%{transform:translate3d(6vw,55vh,0) rotate(170deg) rotateY(60deg)}100%{transform:translate3d(-3vw,116vh,0) rotate(420deg) rotateY(200deg)}}
+@keyframes process-progress{from{transform:scaleX(0)}}
+@keyframes process-caption{0%,100%{opacity:0;transform:translateY(10px)}25%,80%{opacity:1;transform:none}}
+@keyframes process-dolly{from{transform:scale(1)}to{transform:scale(1.7)}}
+@media(max-width:650px){.process-replay{top:88px;font-size:11px;padding:6px 12px}.process header span{gap:5px}.process header svg:first-child{width:30px}.process .process-skip{padding:9px 13px}.process-rule,.process footer span{letter-spacing:.15em;font-size:10px}.process h1{font-size:26vw}.process-veil{background:linear-gradient(#0d09086e,#1b0804a8,#10070794)}}
+@media(prefers-reduced-motion:reduce){.process *, .process-flurry i{animation:none!important;transition:none!important}.process-flurry{display:none}}

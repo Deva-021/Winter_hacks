@@ -1,0 +1,47 @@
+[
+  {
+    "guests": 100,
+    "status": "FEASIBLE",
+    "runs": 3,
+    "median_s": 0.21,
+    "max_s": 1.5,
+    "tables_used": 17,
+    "iters": 9000
+  },
+  {
+    "guests": 200,
+    "status": "FEASIBLE",
+    "runs": 3,
+    "median_s": 0.48,
+    "max_s": 0.53,
+    "tables_used": 34,
+    "iters": 18000
+  },
+  {
+    "guests": 400,
+    "status": "FEASIBLE",
+    "runs": 3,
+    "median_s": 0.99,
+    "max_s": 1.06,
+    "tables_used": 39,
+    "iters": 36000
+  },
+  {
+    "guests": 600,
+    "status": "FEASIBLE",
+    "runs": 3,
+    "median_s": 1.49,
+    "max_s": 1.54,
+    "tables_used": 59,
+    "iters": 54000
+  },
+  {
+    "guests": 1000,
+    "status": "FEASIBLE",
+    "runs": 3,
+    "median_s": 1.81,
+    "max_s": 1.81,
+    "tables_used": 100,
+    "iters": 60000
+  }
+]

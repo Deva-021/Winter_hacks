@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "WarmSeat: run solver API",
+      "type": "process",
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-project",
+        "--python",
+        "3.12",
+        "--with-requirements",
+        "backend/requirements-solver.txt",
+        "scripts/local_server.py"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "WarmSeat: frontend",
+      "type": "shell",
+      "command": "npm run dev",
+      "windows": {
+        "command": "npm.cmd run dev"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}/frontend"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "WarmSeat: run locally",
+      "dependsOn": [
+        "WarmSeat: run solver API",
+        "WarmSeat: frontend"
+      ],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "WarmSeat: test solver",
+      "type": "process",
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-project",
+        "--python",
+        "3.12",
+        "--with",
+        "pytest",
+        "--with-requirements",
+        "backend/requirements-solver.txt",
+        "pytest",
+        "backend/tests",
+        "-q"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

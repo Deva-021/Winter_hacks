@@ -1,0 +1,138 @@
+{
+  "Comment": "WarmSeatAI — seating optimization orchestration. load -> validate -> solve -> validate -> compare -> persist, with retries, backoff and a catch path that fails the job with a recorded reason (never silent).",
+  "StartAt": "LoadData",
+  "TimeoutSeconds": 300,
+  "States": {
+    "LoadData": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": { "command": "load_data", "state.$": "$" },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "HandleFailure" }],
+      "Next": "ValidateInputs"
+    },
+    "ValidateInputs": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": { "command": "validate_inputs", "state.$": "$" },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "HandleFailure" }],
+      "Next": "Feasible?"
+    },
+    "Feasible?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.feasibility.status",
+          "StringEquals": "OK",
+          "Next": "Solve"
+        }
+      ],
+      "Default": "Persist"
+    },
+    "Solve": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": { "command": "solve", "state.$": "$" },
+      "ResultPath": "$",
+      "TimeoutSeconds": 180,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 5,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 2
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "HandleFailure" }],
+      "Next": "ValidateSolution"
+    },
+    "ValidateSolution": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": { "command": "validate_solution", "state.$": "$" },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "HandleFailure" }],
+      "Next": "ComparePlans"
+    },
+    "ComparePlans": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": { "command": "compare_plans", "state.$": "$" },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "HandleFailure" }],
+      "Next": "Persist"
+    },
+    "Persist": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": { "command": "persist", "state.$": "$" },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.failure", "Next": "HandleFailure" }],
+      "Next": "WorkflowSucceeded"
+    },
+    "HandleFailure": {
+      "Type": "Task",
+      "Resource": "${WorkflowLambdaArn}",
+      "Parameters": { "command": "fail_job", "state.$": "$" },
+      "ResultPath": null,
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 2
+        }
+      ],
+      "Next": "WorkflowFailed"
+    },
+    "WorkflowSucceeded": {
+      "Type": "Succeed"
+    },
+    "WorkflowFailed": {
+      "Type": "Fail",
+      "Error": "WorkflowFailed",
+      "Cause": "The optimization workflow failed — see the job record and CloudWatch logs for the recorded reason."
+    }
+  }
+}

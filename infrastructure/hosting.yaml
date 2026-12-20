@@ -1,0 +1,49 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: WarmSeatAI manual Amplify release and private packaging bucket
+Resources:
+  Assets:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+  Web:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: warmseat-production
+      Platform: WEB
+      CustomRules:
+        - Source: /api/health
+          Target: /health.json
+          Status: '200'
+        - Source: /api/health/
+          Target: /health.json
+          Status: '200'
+        - Source: /rsvp/<code>
+          Target: /rsvp/view.html
+          Status: '200'
+        - Source: /plans/<version>
+          Target: /plans/view.html
+          Status: '200'
+  Main:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt Web.AppId
+      BranchName: main
+      EnableAutoBuild: false
+      Stage: PRODUCTION
+Outputs:
+  Bucket:
+    Value: !Ref Assets
+  AppId:
+    Value: !GetAtt Web.AppId
+  Origin:
+    Value: !Sub 'https://main.${Web.DefaultDomain}'

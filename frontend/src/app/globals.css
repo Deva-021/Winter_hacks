@@ -1,0 +1,210 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.demo-venues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;padding:16px 0}
+.demo-venues button,.event-cover.gulmarg{background:linear-gradient(20deg,#100905ee,transparent 85%),url('/kashmir.webp') center/cover}
+.demo-venues button{border-radius:20px;min-height:clamp(220px,36vh,460px);display:flex;flex-direction:column;align-items:start;justify-content:end;text-align:left;gap:9px;color:#fffbef;padding:26px;transition:filter .3s}
+.demo-venues button.classic{background-image:linear-gradient(20deg,#061513fa,transparent 85%),url('/winter-venue.webp')}
+.demo-venues button:hover{filter:brightness(1.15)}
+.demo-venues strong{font:normal clamp(28px,3vw,48px)/1.1 Georgia,serif}
+.demo-venues small{text-transform:uppercase;letter-spacing:.14em;color:#f5d599}
+.demo-venues span{margin-top:10px;font-size:14px;border-bottom:1px solid #f5d599}
+.demo-venues button:disabled{cursor:progress;opacity:.75}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-ivory text-charcoal font-sans antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 85% -5%, rgba(31, 61, 43, 0.05) 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 105%, rgba(176, 141, 62, 0.07) 0%, transparent 55%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(176, 141, 62, 0.28);
+}
+
+/* thin elegant scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d9cdb4 transparent;
+}
+
+@layer components {
+  .card {
+    @apply bg-white/80 backdrop-blur-sm border border-champagne/60 rounded-2xl shadow-card;
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forest text-ivory font-medium
+      hover:bg-forest-deep transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-gold {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gold text-white font-medium
+      hover:bg-gold-deep transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-champagne bg-white/60
+      text-charcoal hover:bg-sand transition-colors disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-berry/30 text-berry
+      hover:bg-berry/10 transition-colors;
+  }
+  .input {
+    @apply w-full px-3 py-2 rounded-xl border border-champagne bg-white/80
+      focus:outline-none focus:ring-2 focus:ring-gold/50 focus:border-gold transition;
+  }
+  .label {
+    @apply block text-xs font-semibold uppercase tracking-wide text-warmgrey mb-1.5;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-medium;
+  }
+  .table-row-hover {
+    @apply hover:bg-sand/50 transition-colors;
+  }
+}
+
+.reception{min-height:100svh;display:flex;flex-direction:column;color:#fff8eb;background:linear-gradient(90deg,rgba(20,19,16,.84),rgba(26,20,16,.37) 58%,rgba(17,18,16,.14)),url('/winter-venue.webp') center/cover}
+.reception header,.reception footer{margin:0 clamp(22px,6vw,100px);display:flex;align-items:center;justify-content:space-between}
+.reception header{height:82px;border-bottom:1px solid #ffffff55}
+.reception header span,.reception header a,.reception-location,.reception-open{display:inline-flex;gap:10px;align-items:center}
+.reception header span{font:600 26px Georgia,serif}.reception header a{font-size:14px}
+.reception section{margin:auto 0;padding:70px clamp(22px,8vw,160px)}
+.reception-location,.reception footer{letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+.reception h1{margin:18px 0;color:#fff8eb;font:normal clamp(70px,9vw,156px)/.9 Georgia,serif;letter-spacing:-.065em}
+.reception h1 em{color:#f6d8a8;font-weight:normal}.reception-intro{max-width:395px;margin:24px 0;font-size:17px;line-height:1.55}
+.reception-open{background:#f8e9cc;color:#2d2b23;padding:14px 21px;border-radius:24px;font-weight:600}
+.reception footer{padding:20px 0;border-top:1px solid #ffffff55}
+.event-cover{background:linear-gradient(90deg,#19261feb,transparent),url('/winter-venue.webp') center 48%/cover;color:#fffaf0;padding:clamp(25px,5vw,65px);border-radius:20px}
+.event-cover h1{font:normal clamp(36px,5vw,70px)/1.04 Georgia,serif;max-width:650px;letter-spacing:-.045em}
+.studio-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));border:1px solid #d8ccba;border-radius:16px;overflow:hidden;background:#fffaf2}
+.studio-metrics a{padding:18px;border-right:1px solid #ded4c5}.studio-metrics strong{display:block;font:36px Georgia,serif;color:#284a3b}.studio-metrics small{color:#635b50}
+:focus-visible{outline:3px solid #b88739;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.studio-sidebar{background:#192c28;color:#faf2de}
+.studio-sidebar nav a{color:#e8e4d9}
+.studio-sidebar nav a:hover,.studio-sidebar nav a[aria-current=page]{background:#305046}
+.studio-sidebar .text-warmgrey,.studio-sidebar .label,.studio-sidebar .text-gold-deep{color:#d7c5a6}
+.studio-sidebar select{color:#20332a}
+.event-cover{padding:26px 32px}
+.event-cover h1{font-size:clamp(32px,4vw,50px)}
+.studio-sidebar{position:sticky;top:0;height:100dvh;overflow-y:auto}
+.studio-sidebar nav a[aria-current=page]{background:#f0d59f;color:#20382f;font-weight:600}
+.studio-metrics a{padding:12px 17px}
+.studio-metrics strong{font-size:29px}
+@media(max-width:600px){.event-cover{padding:20px}.studio-metrics{grid-template-columns:1fr 1fr}.studio-metrics a{padding:10px}.studio-metrics small{font-size:12px}}
+.reception{background-size:cover;background-repeat:no-repeat;background-position:center;background-image:linear-gradient(0deg,#061410 1%,transparent 55%),linear-gradient(90deg,#04130ff5,#0917128c 49%,#160e0717),url('/winter-venue.webp')}
+.reception h1{font-size:clamp(44px,8.4vw,137px);line-height:1;letter-spacing:-.05em}
+.reception-location{color:#f4d29b}
+.reception-open{border-radius:12px;background:#eac47e;font-size:15px}
+.reception-open:hover{filter:brightness(1.12)}
+.reception .hall-link{border:1px solid #ffedcd70;color:white;background:#16171270}
+.winter-rules{display:grid;grid-template-columns:repeat(4,1fr);margin:0 8vw 5vh;background:#10231ec9;border:1px solid #edd6a943;border-radius:18px;overflow:hidden;backdrop-filter:blur(14px)}
+.winter-rules>div{padding:22px;border-right:1px solid #edd6a92f}
+.winter-rules svg{color:#ebc587;margin-bottom:10px}
+.winter-rules strong{font:normal 22px Georgia,serif}
+.winter-rules p{font-size:14px;color:#e0dfd4;margin-top:5px}
+@media(max-width:850px){.winter-rules{grid-template-columns:repeat(2,1fr);margin:0 5vw 24px}.winter-rules>div{padding:13px}.winter-rules strong{font-size:18px}.winter-rules p{font-size:13px}.reception section{padding:44px 5vw}.reception h1{font-size:13vw}.reception-intro{font-size:16px}}
+
+.font-editorial {
+  font-family: Fraunces, "Cormorant Garamond", Georgia, serif;
+}
+
+.bg-midnight {
+  background-color: #0b1611;
+}
+
+.blueprint-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+
+.glass-dark {
+  background: rgba(14, 27, 21, 0.72);
+  border: 1px solid rgba(201, 169, 106, 0.28);
+  backdrop-filter: blur(14px);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* animated thermal overlays on the floor plan */
+@keyframes draughtFlow {
+  to { stroke-dashoffset: -160; }
+}
+@keyframes heaterPulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.12); }
+}
+@keyframes floatSoft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.draught-flow {
+  stroke-dasharray: 10 16;
+  animation: draughtFlow 3.4s linear infinite;
+}
+.heater-pulse {
+  animation: heaterPulse 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.float-soft { animation: floatSoft 6s ease-in-out infinite; }
+.fade-up { animation: fadeUp 0.55s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Winter reception */
+.reception{isolation:isolate;position:relative;overflow:hidden;background:#071811}
+.reception::before,.winter-lights{position:absolute;inset:0;content:"";pointer-events:none;z-index:-1}
+.reception::before{background:linear-gradient(0deg,#061410 1%,transparent 53%),linear-gradient(90deg,#04130ff5,#09171288 49%,#160e070f),url('/winter-venue.webp') center/cover;animation:venueEntrance 16s ease-out both}
+.winter-lights{background:radial-gradient(ellipse at 76% 34%,#ffb85a40,transparent 27%),radial-gradient(ellipse at 20% 5%,#93dded13,transparent 37%);animation:windowLight 7s alternate ease-in-out infinite}
+.reception section,.winter-rules{animation:welcomeRise 1s .12s ease-out backwards}
+.winter-rules{animation-delay:.32s}
+.reception-open{transition:transform .25s,filter .25s}
+.reception-open:hover{transform:translateY(-3px)}
+@keyframes venueEntrance{from{transform:scale(1.105);filter:brightness(.74)}to{transform:scale(1);filter:brightness(1)}}
+@keyframes windowLight{from{opacity:.24}to{opacity:.85}}
+@keyframes welcomeRise{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.reception::before,.winter-lights,.reception section,.winter-rules{animation:none}}
+.heat-toggle{position:absolute;top:124px;right:12px;z-index:12;display:flex;align-items:center;gap:5px;font-size:12px;color:#fff6e0;border:1px solid #ffe4b256;background:#13201eeb;border-radius:9px;padding:7px 11px}
+.heat-toggle svg{color:#f5b453}
+.heat-toggle[aria-pressed=true]{background:#f6d8a8;color:#251e17}
+.heat-toggle[aria-pressed=true] svg{color:#a44518}
+.thermal-panel{background:#102520;color:#f4eee0;border-radius:15px;margin-top:10px;padding:18px;font-size:14px}
+.thermal-panel h3{font:24px Georgia,serif;color:#ffedca}
+.thermal-panel p{color:#c9d8d0;font-size:12px;margin-top:4px}
+.thermal-zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.thermal-zones button{text-align:left;border-radius:11px;background:#ffffff09;border:1px solid #ffffff20;padding:12px}
+.thermal-zones button[aria-pressed=true],.thermal-zones button:hover{border-color:#edd5a1}
+.thermal-zones b{text-transform:capitalize;font-size:13px}
+.thermal-zones i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:100%}
+.thermal-zones strong{display:block;font:22px Georgia,serif;margin-top:6px}
+.thermal-zones span{display:block;font-size:12px;color:#d6e1d9}
+.thermal-zones button>div{background:#ffffff18;margin-top:9px;border-radius:8px;overflow:hidden}
+.thermal-zones button>div>div{height:5px}
+.thermal-panel select{padding:7px 10px;border:1px solid #ffffff30;border-radius:8px;background:#1c3832;color:white;max-width:100%}
+@media(max-width:639px){.heat-toggle{top:12px}.thermal-panel{padding:10px}.thermal-zones{gap:4px}.thermal-zones button{padding:7px}.thermal-zones strong{font-size:16px}.thermal-zones b,.thermal-zones span{font-size:11px}.thermal-zones i{width:6px;height:6px;margin-right:3px}}

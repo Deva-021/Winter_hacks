@@ -1,0 +1,28 @@
+# AWS Amplify Hosting build specification — WarmSeatAI frontend.
+#
+# IMPORTANT (AWS Amplify backend-tooling note): Amplify Hosting deploys the
+# FRONTEND only. It does NOT provision this project's backend — the SAM stack
+# (Cognito, APIs, Lambda, Step Functions, DynamoDB, S3, EventBridge) is
+# deployed explicitly by scripts/deploy_backend.sh FIRST. See
+# docs/AWS_DEPLOYMENT.md for the full, ordered runbook.
+
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - cd frontend
+        - npm ci
+    build:
+      commands:
+        # Environment values come from Amplify "Environment variables"
+        # (see docs/AWS_DEPLOYMENT.md step 5) — the SAME values this build
+        # needs are printed by scripts/deploy_backend.sh after it finishes.
+        - npm run build
+  artifacts:
+    baseDirectory: frontend/.next
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - frontend/node_modules/**/*
